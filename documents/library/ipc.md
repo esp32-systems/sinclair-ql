@@ -1,0 +1,81 @@
+# ipc : the QL's 8049
+
+`source/library/ipc`. The QL's second processor is an Intel 8049, the IPC. It runs:
+- the keyboard;
+- the sound (BEEP);
+- serial receive.
+
+It is emulated at a high level: the emulator works out its commands directly instead of running its ROM.
+
+## The link
+
+The 68008 talks to the IPC a bit at a time, through the ZX8302 (`zx8302.md`). Each transfer is one write to $18003 of %000011x0, where x is the bit sent. The 68008 then reads $18020, and bit 7 is the IPC's bit back. Every transfer carries one bit each way.
+
+The 68008 sends a command (4 bits), then the command's parameters, then reads the reply. Everything goes high bit first.
+- **While the IPC replies,** it ignores the bit it is sent. JS sends 1s then, but Minerva, which sends and receives in one loop, sends whatever is left in its register.
+- **While the IPC is being sent to,** what it sends back is ignored.
+
+So the two sides only keep step if both know how long each command's parameters and reply are:
+
+| Command | | Parameters | Reply |
+| --- | --- | --- | --- |
+| 0 | ? | - | - |
+| 1 | Status | - | 8 bits |
+| 2-5 | Open or close SER1 and SER2 | - | - |
+| 6, 7 | Read SER1, SER2 | - | 8 bits: a count, then that many bytes |
+| 8 | Read the keyboard | - | 4 bits: keys waiting (0-7), with bit 3 set if a key is held. Then for each key, 4 bits of modifiers and 8 bits of key code |
+| 9 | KEYROW | 4 bits: the row | 8 bits |
+| 10 | Start a sound | 64 bits | - |
+| 11 | Stop the sound | - | - |
+| 12 | ? | 4 bits | - |
+| 13 | Baud rate | 4 bits | - |
+| 14 | A random number | - | 16 bits |
+| 15 | Test | 8 bits | 8 bits: the byte, inverted |
+
+The lengths were checked against the ROMs' own routines. JS sends a command at $2F7C and reads at $2F96 (4 bits) and $2F9A (8 bits). Minerva uses one routine for both, at $0FBA. The table was also checked against sQLux's decoding of the link. Nothing was copied.
+
+**Status bits:**
+- Bit 0: a key is waiting, or held.
+- Bit 1: sound is playing.
+- Bits 4 and 5: SER1 and SER2 have data.
+
+**When the ROMs ask.** Both ROMs poll the IPC every frame from a polled task: JS's is at $2D08. So the IPC never has to raise an interrupt itself.
+
+## Keys
+
+A key code is (7 - row) * 8 + column of the QL's 8 x 8 matrix, the same as `KEYROW`'s rows and bits. SHIFT, CTRL and ALT are codes 0, 1 and 2. The modifiers sent with a key are SHIFT 4, CTRL 2 and ALT 1. These are the index the ROMs use into their key tables (JS at $B352).
+
+`ql_keyboard.c` makes the matrix from the PC's keys by position each frame. It sends each key that has gone down, with the modifiers as they are then:
+
+| PC key | QL key |
+| --- | --- |
+| \` | £ |
+| Backspace | CTRL + left (delete left) |
+| Delete | CTRL + right (delete right) |
+| Either Enter | ENTER |
+
+While a key is held, bit 3 of the keyboard reply makes the QL repeat it.
+
+The IPC keeps up to 16 keys, and sends at most 7 in one reply.
+
+## Starting up
+
+F1 (monitor) is pressed for the QL, or F2 with `-tv`. It is pressed at the 50th status command, a second after the IPC is first asked. JS throws away a key it reads before its F1/F2 question is up, which is about half a second after its first status command.
+
+## What is done
+
+| Part | State |
+| --- | --- |
+| Status, keyboard, KEYROW, random, test | Done |
+| Sound | Not yet (step 9 of the plan). The parameters are read and ignored |
+| Serial receive | Not yet (step 11): there is never anything to read |
+
+## Interface (`ipc_module.h`)
+
+| Function | |
+| --- | --- |
+| `IPCReset()` | Waits for a command. No keys waiting |
+| `IPCLink(bit)` | One transfer: the 68008's bit in, the IPC's bit back |
+| `IPCSetKeyboard(rows,held)` | The matrix, and whether a key is held |
+| `IPCPressKey(code,modifiers)` | A key pressed |
+| `IPCSetStartKey(code)` | F1 or F2, pressed when starting |

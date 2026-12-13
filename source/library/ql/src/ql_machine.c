@@ -153,7 +153,7 @@ bool QLInitialise(const uint8_t *romImage) {
         writePage[p] = (p == 0) ? NULL : m;
     }
     ZX8301Initialise(ram);
-    ZX8302Initialise(_Interrupt);
+    ZX8302Initialise(_Interrupt,IPCLink);
     ZX8302SetClock(QLLocalTime());
     QLReset();
     return true;
@@ -167,6 +167,8 @@ void QLReset(void) {
     memset(expansion,0,QL_EXPANSION_SIZE);
     ZX8301Reset();
     ZX8302Reset();
+    IPCReset();
+    QLKeyboardReset();
     line = cyclesOver = 0;
     starting = true;
     CPUReset();
@@ -233,6 +235,7 @@ void QLRunFrame(void) {
     if (draw) lastDrawn = COMClock();
     ZX8301SkipDrawing(!draw);
     while (!QLRunScanline()) {}
+    QLKeyboardUpdate();
 }
 
 // *******************************************************************************************

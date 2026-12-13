@@ -14,6 +14,7 @@
 #include "common_module.h"
 #include "zx8301_module.h"
 #include "zx8302_module.h"
+#include "ipc_module.h"
 
 #define QL_ROM_SIZE         (0xC000)                                                // 48K ROM at $00000
 #define QL_RAM_START        (0x20000)                                               // 128K RAM at $20000
@@ -24,6 +25,8 @@
 #define QL_CPU_HZ           (7500000)                                               // The 68008's clock
 #define QL_FRAME_HZ         (50)                                                    // Frames a second (PAL)
 #define QL_FRAME_LINES      (312)                                                   // Lines in each, 256 shown
+#define QL_KEY_F1           (0x39)                                                  // Key codes
+#define QL_KEY_F2           (0x3B)
 #define QL_LINE_CYCLES      (QL_CPU_HZ / QL_FRAME_HZ / QL_FRAME_LINES)              // CPU cycles in each line
 
 bool QLInitialise(const uint8_t *rom);                                              // The machine, reset (rom : 48K)

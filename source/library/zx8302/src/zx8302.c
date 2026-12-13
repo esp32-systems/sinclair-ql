@@ -13,6 +13,8 @@
 #include "zx8302_module.h"
 
 static void (*interruptLine)(bool on);
+static uint8_t (*ipcLink)(uint8_t bit);
+static uint8_t comdata;                                                             // The IPC's last bit
 static uint8_t pending;                                                             // Interrupts waiting ($18021, bits 0-4)
 static uint8_t mask;                                                                // and the mask (bits 5-7)
 static uint8_t transmitControl;                                                     // $18002
@@ -23,9 +25,12 @@ static uint64_t clockAt;                                                        
  * @brief      Set up the ZX8302.
  *
  * @param[in]  interrupt  Called when the interrupt line to the CPU (IPL1, level 2) changes.
+ * @param[in]  link       A transfer on the IPC link : the 68008's bit to the IPC, its bit
+ *                        back.
  */
-void ZX8302Initialise(void (*interrupt)(bool on)) {
+void ZX8302Initialise(void (*interrupt)(bool on),uint8_t (*link)(uint8_t bit)) {
     interruptLine = interrupt;
+    ipcLink = link;
     ZX8302Reset();
 }
 
@@ -35,6 +40,7 @@ void ZX8302Initialise(void (*interrupt)(bool on)) {
 void ZX8302Reset(void) {
     pending = mask = 0;
     transmitControl = 0;
+    comdata = 1;
     interruptLine(false);
 }
 
@@ -74,8 +80,9 @@ uint8_t ZX8302Read(uint32_t address) {
     switch (address) {
         case 0x18000:case 0x18001:case 0x18002:case 0x18003:
             return ZX8302GetClock() >> ((3 - (address & 3)) * 8);
-        case 0x18020:                                                               // The IPC link, not yet : never
-            return 0x00;                                                            // busy, the 8049 sending 0.
+        case 0x18020:                                                               // Bit 7 the IPC's bit. Never busy
+            return (comdata << 7) | 0x08;                                           // (bit 6) : the transfer is done at
+                                                                                    // once. Bit 3 : the microdrive gap.
         case 0x18021:
             return pending;
     }
@@ -104,10 +111,14 @@ void ZX8302Write(uint32_t address,uint8_t data) {
         case 0x18002:
             transmitControl = data;
             break;
-        case 0x18021:
-            mask = data & 0xE0;
-            pending &= ~(data & 0x1F);
-            if (pending == 0) interruptLine(false);
+        case 0x18003:                                                               // A transfer on the IPC link : bit 0
+            if ((data & 1) == 0) comdata = ipcLink((data >> 1) & 1);                // (start) 0, bit 1 the data.
+            break;
+        case 0x18021:                                                               // With no cartridge the gap is always
+            mask = data & 0xE0;                                                     // there : while its interrupt is
+            pending &= ~(data & 0x1F);                                              // enabled, it comes again at once. So
+            if (mask & 0x20) pending |= ZX8302_INT_GAP;                             // the ROM finds no cartridge.
+            interruptLine(pending != 0);
             break;
     }
 }
