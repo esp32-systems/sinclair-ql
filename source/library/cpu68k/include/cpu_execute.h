@@ -29,6 +29,11 @@
 //
 //      CPU_RESET_DEVICES() is called by the RESET instruction.
 //
+//      With CPU_DEBUGGER defined, CPUExecute() goes through the debugger (debugger/
+//      cpu_debugger.h) : the run loop is CPUExecuteInstructions(), which stops before an
+//      instruction at a break address. CPU_PEEK8(address) reads memory for the debugger's
+//      display with no I/O side effects ; it defaults to CPU_READ8.
+//
 //      This defines CPUReset() and CPUExecute(), declared in cpu_module.h, which any file
 //      can call. The macros may call CPUSetIRQ() and CPUStopExecution(), and read the
 //      CPU's state, but not change it.
@@ -64,6 +69,9 @@
 #endif
 #ifndef CPU_FETCH16
 #define CPU_FETCH16(a)      CPU_READ16(a)
+#endif
+#ifndef CPU_PEEK8
+#define CPU_PEEK8(a)        CPU_READ8(a)
 #endif
 #ifndef CPU_RESET_DEVICES
 #define CPU_RESET_DEVICES() {}
@@ -345,7 +353,12 @@ static inline bool _CPUInterrupt(void) {
  *
  * @return     The cycles run.
  */
+#ifdef CPU_DEBUGGER
+#include "cpu_debugger.h"
+int CPUExecuteInstructions(int cycles) {
+#else
 int CPUExecute(int cycles) {
+#endif
     _cpuCycles = 0;
     cpu68k.stopExecution = false;
     if (setjmp(_cpuAbort) != 0) {                                                   // An address error ended an instruction.
@@ -355,6 +368,12 @@ int CPUExecute(int cycles) {
         if (cpu68k.irqLevel < 7) cpu68k.nmiTaken = false;                         // Level 7 : again when it goes to 7.
         if (cpu68k.irqLevel != 0) _CPUInterrupt();
         if (cpu68k.stopped) { _cpuCycles = cycles;break; }                           // STOP : time passes.
+        #ifdef CPU_DEBUGGER
+        if ((int32_t)cpu68k.pc == cpu68k.breakAddress[0] || (int32_t)cpu68k.pc == cpu68k.breakAddress[1]) {
+            cpu68k.breakHit = true;                                                 // A break address : stop before it.
+            break;
+        }
+        #endif
         bool trace = cpu68k.t;
         uint32_t opcode = _F16();
         cpu68k.ir = opcode;
@@ -369,3 +388,19 @@ int CPUExecute(int cycles) {
     cpu68k.totalCycles += _cpuCycles;
     return _cpuCycles;
 }
+
+#ifdef CPU_DEBUGGER
+/**
+ * @brief      CPUExecute(), through the debugger.
+ */
+int CPUExecute(int cycles) {
+    return DBGExecute(cycles);
+}
+
+/**
+ * @brief      Read memory for the debugger's display, with no I/O side effects.
+ */
+uint8_t CPUPeek(uint32_t address) {
+    return CPU_PEEK8(address & _ADDRMASK);
+}
+#endif

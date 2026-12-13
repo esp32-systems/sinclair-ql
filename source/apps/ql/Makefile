@@ -1,5 +1,6 @@
 include ../../environment/system.make
 APPNAME = ql
+CPU_DEBUGGER = 1
 #
 #       Both ROMs are built in, as C arrays made from documents/minerva.rom and js.rom.
 #
