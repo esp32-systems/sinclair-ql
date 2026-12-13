@@ -12286,10 +12286,8 @@ static void _NEGX_l_AL(uint32_t op) {
 }
 
 static void _CLR_b_Dn(uint32_t op) {
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
-    dst = DREG(ry) & 0xFFu;
     res = 0;
     _LOGIC8(res);
     DREG(ry) = (DREG(ry) & ~0xFFu) | (res);
@@ -12298,11 +12296,10 @@ static void _CLR_b_Dn(uint32_t op) {
 
 static void _CLR_b_AI(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = AREG(ry);
-    dst = _R8(ea);
+    _R8(ea);
     res = 0;
     _LOGIC8(res);
     _W8(ea,res);
@@ -12311,11 +12308,10 @@ static void _CLR_b_AI(uint32_t op) {
 
 static void _CLR_b_PI(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) += _BSTEP(ry);
-    dst = _R8(ea);
+    _R8(ea);
     res = 0;
     _LOGIC8(res);
     _W8(ea,res);
@@ -12324,11 +12320,10 @@ static void _CLR_b_PI(uint32_t op) {
 
 static void _CLR_b_PD(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     AREG(ry) -= _BSTEP(ry);ea = AREG(ry);
-    dst = _R8(ea);
+    _R8(ea);
     res = 0;
     _LOGIC8(res);
     _W8(ea,res);
@@ -12337,11 +12332,10 @@ static void _CLR_b_PD(uint32_t op) {
 
 static void _CLR_b_DI(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)_F16();
-    dst = _R8(ea);
+    _R8(ea);
     res = 0;
     _LOGIC8(res);
     _W8(ea,res);
@@ -12350,11 +12344,10 @@ static void _CLR_b_DI(uint32_t op) {
 
 static void _CLR_b_IX(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = _IndexEA(AREG(ry));
-    dst = _R8(ea);
+    _R8(ea);
     res = 0;
     _LOGIC8(res);
     _W8(ea,res);
@@ -12363,10 +12356,9 @@ static void _CLR_b_IX(uint32_t op) {
 
 static void _CLR_b_AW(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     ea = (uint32_t)(int32_t)(int16_t)_F16();
-    dst = _R8(ea);
+    _R8(ea);
     res = 0;
     _LOGIC8(res);
     _W8(ea,res);
@@ -12375,10 +12367,9 @@ static void _CLR_b_AW(uint32_t op) {
 
 static void _CLR_b_AL(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     ea = _F32();
-    dst = _R8(ea);
+    _R8(ea);
     res = 0;
     _LOGIC8(res);
     _W8(ea,res);
@@ -12386,10 +12377,8 @@ static void _CLR_b_AL(uint32_t op) {
 }
 
 static void _CLR_w_Dn(uint32_t op) {
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
-    dst = DREG(ry) & 0xFFFFu;
     res = 0;
     _LOGIC16(res);
     DREG(ry) = (DREG(ry) & ~0xFFFFu) | (res);
@@ -12398,11 +12387,10 @@ static void _CLR_w_Dn(uint32_t op) {
 
 static void _CLR_w_AI(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = AREG(ry);
-    dst = _R16(ea,0,-2);
+    _R16(ea,0,-2);
     res = 0;
     _LOGIC16(res);
     _W16(ea,res,0,-2);
@@ -12411,11 +12399,10 @@ static void _CLR_w_AI(uint32_t op) {
 
 static void _CLR_w_PI(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) += 2;
-    dst = _R16(ea,0,-2);
+    _R16(ea,0,-2);
     res = 0;
     _LOGIC16(res);
     _W16(ea,res,0,-2);
@@ -12424,11 +12411,10 @@ static void _CLR_w_PI(uint32_t op) {
 
 static void _CLR_w_PD(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     AREG(ry) -= 2;ea = AREG(ry);
-    dst = _R16(ea,2,-2);
+    _R16(ea,2,-2);
     res = 0;
     _LOGIC16(res);
     _W16(ea,res,2,-2);
@@ -12437,11 +12423,10 @@ static void _CLR_w_PD(uint32_t op) {
 
 static void _CLR_w_DI(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)_F16();
-    dst = _R16(ea,4,-2);
+    _R16(ea,4,-2);
     res = 0;
     _LOGIC16(res);
     _W16(ea,res,4,-2);
@@ -12450,11 +12435,10 @@ static void _CLR_w_DI(uint32_t op) {
 
 static void _CLR_w_IX(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = _IndexEA(AREG(ry));
-    dst = _R16(ea,6,-2);
+    _R16(ea,6,-2);
     res = 0;
     _LOGIC16(res);
     _W16(ea,res,6,-2);
@@ -12463,10 +12447,9 @@ static void _CLR_w_IX(uint32_t op) {
 
 static void _CLR_w_AW(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     ea = (uint32_t)(int32_t)(int16_t)_F16();
-    dst = _R16(ea,4,-2);
+    _R16(ea,4,-2);
     res = 0;
     _LOGIC16(res);
     _W16(ea,res,4,-2);
@@ -12475,10 +12458,9 @@ static void _CLR_w_AW(uint32_t op) {
 
 static void _CLR_w_AL(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     ea = _F32();
-    dst = _R16(ea,8,-2);
+    _R16(ea,8,-2);
     res = 0;
     _LOGIC16(res);
     _W16(ea,res,8,-2);
@@ -12486,10 +12468,8 @@ static void _CLR_w_AL(uint32_t op) {
 }
 
 static void _CLR_l_Dn(uint32_t op) {
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
-    dst = DREG(ry);
     res = 0;
     _LOGIC32(res);
     DREG(ry) = res;
@@ -12498,11 +12478,10 @@ static void _CLR_l_Dn(uint32_t op) {
 
 static void _CLR_l_AI(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = AREG(ry);
-    dst = _R32(ea,0,-2);
+    _R32(ea,0,-2);
     res = 0;
     _LOGIC32(res);
     _W32(ea,res,0,-2);
@@ -12511,11 +12490,10 @@ static void _CLR_l_AI(uint32_t op) {
 
 static void _CLR_l_PI(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) += 4;
-    dst = _R32(ea,0,-2);
+    _R32(ea,0,-2);
     res = 0;
     _LOGIC32(res);
     _W32(ea,res,0,-2);
@@ -12524,11 +12502,10 @@ static void _CLR_l_PI(uint32_t op) {
 
 static void _CLR_l_PD(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     AREG(ry) -= 4;ea = AREG(ry);
-    dst = _R32(ea,2,-2);
+    _R32(ea,2,-2);
     res = 0;
     _LOGIC32(res);
     _W32(ea,res,2,-2);
@@ -12537,11 +12514,10 @@ static void _CLR_l_PD(uint32_t op) {
 
 static void _CLR_l_DI(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)_F16();
-    dst = _R32(ea,4,-2);
+    _R32(ea,4,-2);
     res = 0;
     _LOGIC32(res);
     _W32(ea,res,4,-2);
@@ -12550,11 +12526,10 @@ static void _CLR_l_DI(uint32_t op) {
 
 static void _CLR_l_IX(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     uint32_t ry = op & 7;
     ea = _IndexEA(AREG(ry));
-    dst = _R32(ea,6,-2);
+    _R32(ea,6,-2);
     res = 0;
     _LOGIC32(res);
     _W32(ea,res,6,-2);
@@ -12563,10 +12538,9 @@ static void _CLR_l_IX(uint32_t op) {
 
 static void _CLR_l_AW(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     ea = (uint32_t)(int32_t)(int16_t)_F16();
-    dst = _R32(ea,4,-2);
+    _R32(ea,4,-2);
     res = 0;
     _LOGIC32(res);
     _W32(ea,res,4,-2);
@@ -12575,10 +12549,9 @@ static void _CLR_l_AW(uint32_t op) {
 
 static void _CLR_l_AL(uint32_t op) {
     uint32_t ea;
-    uint32_t dst;
     uint32_t res;
     ea = _F32();
-    dst = _R32(ea,8,-2);
+    _R32(ea,8,-2);
     res = 0;
     _LOGIC32(res);
     _W32(ea,res,8,-2);

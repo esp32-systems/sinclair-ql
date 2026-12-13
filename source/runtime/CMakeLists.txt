@@ -51,7 +51,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/library)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage control)
+foreach(part common display usb keyboard hid sound storage cpu68k control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -86,7 +86,8 @@ endif()
 file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/keyboard/src/*.c"
     "${LIBDIR}/hid/src/*.c"
-    "${LIBDIR}/control/src/*.c")
+    "${LIBDIR}/control/src/*.c"
+    "${LIBDIR}/cpu68k/src/*.c")
 if (CPU_DEBUGGER)
     file(GLOB debugger_sources "${LIBDIR}/cpu68k/debugger/*.c")
     list(APPEND SHARED_LIB ${debugger_sources})
@@ -99,7 +100,7 @@ list(APPEND SHARED_LIB
 
 #
 #       The library parts are a static library, as they are on the board : an application
-#       gets only the parts it uses (testcpu has its own CPU, so not the QL's).
+#       gets only the parts it uses.
 #
 add_library(shared STATIC ${SHARED_LIB})
 #

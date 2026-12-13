@@ -470,7 +470,9 @@ def gensingle():
                 dm,df = eafield(dst)
                 b = bits(size)
                 if dst == "Dn":
-                    lines = ["dst = DREG(ry){0};".format("" if size == "l" else " & " + mask(size))]
+                    lines = [] if op == "CLR" else ["dst = DREG(ry){0};".format("" if size == "l" else " & " + mask(size))]
+                elif op == "CLR":                                                   # (Read, as the 68000 does.)
+                    lines = eaaddress(dst,"ry",size) + ["{0};".format(rd(size,"ea",calc(dst,size)))]
                 else:
                     lines = eaaddress(dst,"ry",size) + ["dst = {0};".format(rd(size,"ea",calc(dst,size)))]
                 if op == "TST":
