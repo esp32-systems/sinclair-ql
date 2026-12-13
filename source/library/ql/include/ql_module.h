@@ -1,0 +1,41 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      ql_module.h
+//      Purpose :   The Sinclair QL : the chips, memory and I/O together, interface.
+//      Date :      13th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+
+#pragma once
+
+#include "common_module.h"
+#include "zx8301_module.h"
+#include "zx8302_module.h"
+
+#define QL_ROM_SIZE         (0xC000)                                                // 48K ROM at $00000
+#define QL_RAM_START        (0x20000)                                               // 128K RAM at $20000
+#define QL_RAM_SIZE         (0x20000)
+#define QL_EXPANSION_START  (0x40000)                                               // 768K expansion RAM at $40000
+#define QL_EXPANSION_SIZE   (0xC0000)
+
+#define QL_CPU_HZ           (7500000)                                               // The 68008's clock
+#define QL_FRAME_HZ         (50)                                                    // Frames a second (PAL)
+#define QL_FRAME_LINES      (312)                                                   // Lines in each, 256 shown
+#define QL_LINE_CYCLES      (QL_CPU_HZ / QL_FRAME_HZ / QL_FRAME_LINES)              // CPU cycles in each line
+
+bool QLInitialise(const uint8_t *rom);                                              // The machine, reset (rom : 48K)
+void QLReset(void);
+bool QLRunScanline(void);                                                           // true at the end of a frame
+void QLRunFrame(void);                                                              // A frame (1/50s)
+extern uint64_t qlTimeCPU,qlTimeVideo;                                              // Microseconds in each (QLRunScanline)
+uint8_t QLRead(uint32_t address);                                                   // As the CPU sees it (I/O too), for
+void QLWrite(uint32_t address,uint8_t data);                                        // the control link : between frames.
+void QLSetFast(bool fast);                                                          // Flat out
+bool QLIsFast(void);
+bool QLIsRunningFast(void);                                                         // Flat out, or starting up
+bool QLIsStarting(void);                                                            // The RAM test : until the first frame
+                                                                                    // interrupt is acknowledged
+uint32_t QLLocalTime(void);                                                         // The time now, for the clock

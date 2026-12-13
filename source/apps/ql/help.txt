@@ -1,0 +1,3 @@
+  -js              start with the JS ROM, rather than Minerva
+  -rom <file>      use another ROM (48K), rather than the built in ones
+  -fast            run flat out
