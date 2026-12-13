@@ -40,6 +40,7 @@ uint8_t QLIORead(uint32_t address) {
  * @param[in]  data     The byte
  */
 void QLIOWrite(uint32_t address,uint8_t data) {
+    if (address == 0x18021 && (data & ZX8302_INT_FRAME)) QLStarted();
     if (IS_ZX8302(address)) ZX8302Write(address,data);
     else if (address == 0x18063) ZX8301Write(data);
 }

@@ -88,7 +88,7 @@ int MAINPROGRAM(void) {
     while (COMAppRunning()) {
         CTLUpdate();                                                                // Commands from the PC
         uint64_t now = COMClockMicroseconds();
-        if (QLIsFast()) next = now;                                                 // Flat out : no waiting.
+        if (QLIsRunningFast()) next = now;                                                 // Flat out : no waiting.
         if (now >= next && !CTLIsPaused()) {
             if (now - next > 10 * FRAME_US) next = now;                             // Too far behind : catch up.
             next += FRAME_US;

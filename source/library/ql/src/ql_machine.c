@@ -107,6 +107,7 @@ void QLWrite(uint32_t address,uint8_t data) {
 
 static int line,cyclesOver;                                                         // The line being run, cycles past it
 static bool fastMode = false;
+static bool starting;                                                               // The ROM's RAM test : run flat out
 
 /**
  * @brief      The ZX8302's interrupt line : the 68008's IPL1, so level 2.
@@ -167,6 +168,7 @@ void QLReset(void) {
     ZX8301Reset();
     ZX8302Reset();
     line = cyclesOver = 0;
+    starting = true;
     CPUReset();
 }
 
@@ -179,6 +181,23 @@ void QLSetFast(bool fast) {
 
 bool QLIsFast(void) {
     return fastMode;
+}
+
+/**
+ * @brief      Starting up, the ROM tests the RAM (896K takes seconds) with interrupts off,
+ *             so until it first acknowledges a frame interrupt the QL runs flat out. That
+ *             works for any ROM, with no patches.
+ */
+bool QLIsStarting(void) {
+    return starting;
+}
+
+void QLStarted(void) {
+    starting = false;
+}
+
+bool QLIsRunningFast(void) {
+    return fastMode || starting;
 }
 
 /**
@@ -210,7 +229,7 @@ bool QLRunScanline(void) {
  */
 void QLRunFrame(void) {
     static uint32_t lastDrawn = 0;
-    bool draw = !fastMode || COMClock() - lastDrawn >= 20;
+    bool draw = !QLIsRunningFast() || COMClock() - lastDrawn >= 20;
     if (draw) lastDrawn = COMClock();
     ZX8301SkipDrawing(!draw);
     while (!QLRunScanline()) {}

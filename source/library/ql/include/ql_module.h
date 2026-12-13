@@ -35,4 +35,7 @@ uint8_t QLRead(uint32_t address);                                               
 void QLWrite(uint32_t address,uint8_t data);                                        // the control link : between frames.
 void QLSetFast(bool fast);                                                          // Flat out
 bool QLIsFast(void);
+bool QLIsRunningFast(void);                                                         // Flat out, or starting up
+bool QLIsStarting(void);                                                            // The RAM test : until the first frame
+                                                                                    // interrupt is acknowledged
 uint32_t QLLocalTime(void);                                                         // The time now, for the clock

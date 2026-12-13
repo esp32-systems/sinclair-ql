@@ -16,3 +16,4 @@
 
 uint8_t QLIORead(uint32_t address);                                                 // $10000-$1FFFF (ql_io.c)
 void QLIOWrite(uint32_t address,uint8_t data);
+void QLStarted(void);                                                               // The ROM has taken a frame interrupt
