@@ -156,8 +156,8 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 
 Both ROMs are built in (from `documents/`, by `bin2c.py`, as the C65's is), and the drive menu chooses between them :
 
-- **JS** : the Sinclair ROM most QLs had. Its distribution for emulators is allowed (to be confirmed, and the terms noted in `documents/`).
-- **Minerva** : the later replacement ROM, released as open source (its licence to be confirmed and noted). It fixes many QDOS bugs and is faster. **The default.**
+- **JS** : the Sinclair ROM most QLs had. `documents/js.rom`. Its distribution for emulators is widely held to be allowed, not yet confirmed (`documents/roms.md`).
+- **Minerva** 1.98a1 : the later replacement ROM, GPL v2. `documents/minerva.rom`. It fixes many QDOS bugs and is faster. **The default.**
 
 The choice is kept on the SD card (`ql.cfg`) and used at the next start. `-js` and `-minerva` choose on the PC. `ql.rom` on the SD card, or `-rom`, replaces both, as `c65.rom` does.
 
@@ -206,9 +206,9 @@ Made :
 2. **The CPU** : our own 68000 core, generated from a table. Musashi is used only in the tests (section 3.1).
 3. **The drive name** : `MDV`, linked ahead of the ROM's driver, so software that names `mdv1_` works (section 3.5).
 4. **RAM** : 896K, as a QL with a Trump Card (section 3.2).
+5. **The ROM images** : stock JS and Minerva 1.98a1 in `documents/`, where they came from and their terms in `documents/roms.md`. The QL/Next's patched ROMs are not used. JS's terms are still to be confirmed. The MDV images in `software/mdvs/` are test material, kept locally.
 
 Still open :
 
-5. **The ROM images** : please put JS and Minerva in `documents/`, with their distribution terms.
-6. **Code from other emulators** : sQLux / uQLx are the references for the IPC protocol and the ZX8302. If their code is adapted, the project's licence must match theirs (as the C65's is GPL for xemu). Is GPL acceptable here too ?
+6. **Code from other emulators** : sQLux / uQLx are the references for the IPC protocol and the ZX8302. If their code is adapted, the project's licence must match theirs (as the C65's is GPL for xemu). Is GPL acceptable here too ? Minerva is GPL v2, so a build with it built in is GPL v2 anyway.
 7. **References** : the QL Technical Guide and a QL hardware description (schematics) in `documents/`, as `c65.txt` is for the C65, would help the hardware work.
