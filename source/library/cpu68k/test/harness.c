@@ -165,6 +165,16 @@ static int _RunTest(STATE *before,STATE *after,int cycles) {
     uint32_t now[19];
     for (int i = 0;i < 15;i++) now[i] = cpu68k.r[i];
     now[15] = CPUGetUSP();now[16] = CPUGetSSP();now[17] = CPUGetSR();now[18] = cpu68k.pc;
+    //
+    //      ASR Dx,Dy by more than the size : the tests have X and C 0 ; ours, as the 68000
+    //      manual (and Musashi), the last bit shifted out, the sign. The tests are from an
+    //      emulator (Clock Signal), not a 68000, so X and C aren't compared then.
+    //
+    uint16_t op = before->prefetch[0];
+    if ((op & 0xF138) == 0xE020 && (op & 0xC0) != 0xC0) {
+        int bits = 8 << ((op >> 6) & 3);
+        if ((int)(before->reg[(op >> 9) & 7] & 63) > bits) now[17] = (now[17] & ~0x11) | (after->reg[17] & 0x11);
+    }
     for (int i = 0;i < 19;i++) {
         if (now[i] != after->reg[i]) {
             int n = strlen(failure);

@@ -63,8 +63,8 @@ static inline uint32_t _ASR(uint32_t d,uint32_t n,int bits) {
     } else if (n < (uint32_t)bits) {
         cpu68k.x = cpu68k.c = (sd >> (n - 1)) & 1;
         r = (uint32_t)(sd >> n) & mask;
-    } else {                                                                        // Past the size : C and X are
-        cpu68k.x = cpu68k.c = (n == (uint32_t)bits) && (sd < 0);                    // the sign only at exactly it.
+    } else {                                                                        // At or past the size : C and X
+        cpu68k.x = cpu68k.c = (sd < 0);                                             // are the sign (the last bit out).
         r = (sd < 0) ? mask : 0;
     }
     _NZ(r,bits);
