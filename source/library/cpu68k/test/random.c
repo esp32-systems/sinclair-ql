@@ -24,9 +24,6 @@
 //
 //      Except :
 //
-//      -   ASR Dx,Dy by more than the size : X and C aren't compared. The tests have them
-//          0, Musashi (and the 68000 manual) the last bit shifted out, the sign. Ours is as
-//          the tests (which are from an emulator, Clock Signal, not a 68000).
 //      -   Flags the 68000 leaves undefined (CHK : N Z V C ; DIVU DIVS overflow : N Z, and C,
 //          which Musashi leaves as it was ; by zero, all four) aren't compared, nor the SR's
 //          low byte pushed after them.
@@ -210,10 +207,6 @@ static void _Report(const char *format,uint32_t a,uint32_t b,uint32_t c) {
 //
 static uint32_t _Undefined(const char *name,uint32_t sr,uint16_t op,const MUSSTATE *before) {
     if (name == NULL) return 0;
-    if (strncmp(name,"ASR",3) == 0 && (op & 0x38) == 0x20) {                        // ASR Dx,Dy past the size
-        int bits = 8 << ((op >> 6) & 3);
-        if ((int)(before->r[(op >> 9) & 7] & 63) > bits) return 0x11;
-    }
     if (strcmp(name,"CHK") == 0) return 0x0F;
     if (strcmp(name,"DIVU") == 0 || strcmp(name,"DIVS") == 0) {
         if (cpu68k.pc == HANDLERS + 5 * 8) return 0x0F;                             // By zero
