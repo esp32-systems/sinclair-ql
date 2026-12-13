@@ -15,7 +15,8 @@
 //          -js                 Start with the JS ROM
 //          -rom <file>         The ROM (a file on the PC, 48K) instead of the ones built in
 //          -fast               Run flat out
-//          -tv                 Answer the start up question with F2 (TV), not F1 (monitor)
+//          -monitor            Answer the start up question with F1 (monitor)
+//          -tv                 Answer it with F2 (TV). Without either, it waits for a key.
 //
 
 #include "qlpc.h"
@@ -30,7 +31,8 @@ extern const uint32_t minervaRom_size,jsRom_size;                               
 #define FRAME_US        (20000)                                                     // 50 frames a second
 
 static const char *romFile = NULL;
-static bool useJS = false,fastOption = false,tvOption = false;
+static bool useJS = false,fastOption = false;
+static int startKey = -1;                                                           // F1 or F2 for the start up question
 
 /**
  * @brief      Read the command line (the runtime's ; the board has none).
@@ -40,7 +42,8 @@ static void _Options(void) {
         char *option = COMArgument(i),*value = COMArgument(i + 1);
         if (strcmp(option,"-js") == 0) useJS = true;
         if (strcmp(option,"-fast") == 0) fastOption = true;
-        if (strcmp(option,"-tv") == 0) tvOption = true;
+        if (strcmp(option,"-monitor") == 0) startKey = QL_KEY_F1;
+        if (strcmp(option,"-tv") == 0) startKey = QL_KEY_F2;
         if (value != NULL && strcmp(option,"-rom") == 0) romFile = value;
     }
 }
@@ -84,7 +87,7 @@ int MAINPROGRAM(void) {
         return 1;
     }
     QLSetFast(fastOption);
-    IPCSetStartKey(tvOption ? QL_KEY_F2 : QL_KEY_F1);                               // F1 or F2, when first asked
+    IPCSetStartKey(startKey);                                                       // F1 or F2 (-1, none) when starting
     LOG("QL running at $%06X, the %s ROM",(unsigned)cpu68k.pc,romFile != NULL ? romFile : (useJS ? "JS" : "Minerva"));
     uint64_t next = COMClockMicroseconds(),busy = 0,cycles = cpu68k.totalCycles,timed = next;
     uint32_t frames = 0;

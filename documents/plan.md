@@ -55,7 +55,7 @@ source/library/
                       ql_directory.c  a directory on the SD card as a drive
                       ql_mdv.c        an MDV image as a drive
                       ql_screen.c     the screen as text (for control.py screen, and "ready")
-                      ql_drivemenu.c  the Print Screen menu
+                      ql_drivemenu.c  the F12 menu, and the F7 / F8 MDV1_ / MDV2_ popups
                       ql_serial.c     SER1 on the UEXT connector / a TCP port
 source/rom/         The driver ROM, 68000 assembler (vasm), into C by bin2c.py
 source/apps/ql/     The emulator ; and hello, testcpu, testdisplay, testinput, testsound, teststorage
@@ -74,7 +74,7 @@ Our own 68000 core, in the house style, as the 4510 is.
 - **The whole 68000** : every instruction, the addressing modes, exceptions (address error, illegal, privilege, trace, TRAP, the line A and line F traps QDOS extensions use), supervisor and user mode, autovectored interrupts, STOP. A 68008 is a 68000 with an 8 bit bus, so it is the same code.
 - **Fast** : memory reads and writes are byte, word and long, inlined for RAM and ROM, a call only for I/O ; flags worked out when needed where that is faster ; the main loop as the 4510's (the interrupt lines and stop tested once each instruction).
 - **The disassembler** from the same table, for the debugger and `control.py`.
-- **Breakpoints** : the PC tested against the break addresses each instruction, only in a build with the debugger.
+- **Breakpoints** : the PC tested against the break addresses each instruction. The debugger is in every build (F10, section 3.8), so the test is always made : its cost measured on the board in step 5.
 
 The 68008's 8 bit bus : each word access takes two bus cycles. The cycle counts are the 68000's plus 4 for each extra byte. The ZX8301 also takes RAM cycles from the CPU while it shows the screen (the QL's 128K runs at about half speed). A first version uses a fixed factor, tuned so that a SuperBASIC `FOR` loop runs at the QL's speed.
 
@@ -139,7 +139,7 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 
 ### 3.7 Start up, "ready", the screen as text
 
-- The QL asks F1 (monitor) or F2 (TV) at start up. `-tv` chooses F2 ; otherwise F1 is pressed as soon as the IPC is asked for a key.
+- The QL asks F1 (monitor) or F2 (TV) at start up. The drive menu's **start mode** answers it : 1 (F1, monitor), 2 (F2, TV) or Ask (the default : the QL waits for a key). It is kept in `ql.cfg`. `-monitor` and `-tv` choose 1 or 2 for this run. `-load`, `-type` and `-run` press F1 if neither is given.
 - "Ready" (the C65 looked for READY) : SuperBASIC waiting for a line in #0. Found from the screen (`ql_screen.c`) or from the ROM's state. `-load`, `-type`, `-run` wait for it, flat out until then.
 - The screen as text : the QL draws characters as bitmaps, so `ql_screen.c` reads them back by matching the screen against the ROM's font (mode 4, CSIZE 0,0, the default). That is what `control.py screen` returns.
 
@@ -147,8 +147,10 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 
 - **Sound** : only the IPC's beeper. Made in blocks into the sound part, as the SIDs are.
 - **Serial** : SER1 is the UEXT connector on the board, a TCP port (`-serial`) on the PC. SER2 later.
-- **The drive menu** (Print Screen) : the drives, an image or a directory in each, the ROM (JS or Minerva : changing it resets the QL), the speed, reset, reset and run `mdv1_boot`. Over the QL's screen ; the QL stops while it is open ; the commit bottom right.
-- **The debugger** (Windows key, or Ctrl Shift Alt) : registers, disassembly, memory, step, step over, breakpoint, reset, Tab for the QL's screen.
+- **The drive menu** (F12, a popup) : the drives, an image or a directory in each, the ROM (JS or Minerva : changing it resets the QL), the speed, the start mode (1, 2 or Ask), reset, reset and run `mdv1_boot`. Over the QL's screen ; the QL stops while it is open ; the commit bottom right.
+- **MDV1_ and MDV2_** (F7 and F8, popups) : choose what is in that drive, an MDV image or a directory on the SD card, without opening the whole drive menu. The QL stops while one is open.
+- **The debugger** (F10, always enabled : in every build, not only those with `CPU_DEBUGGER`) : registers, disassembly, memory, step, step over, breakpoint, reset, Tab for the QL's screen.
+- **The keys** : the QL has F1-F5 only, so the PC's F6-F12 are free for these. F7, F8, F10 and F12 are the emulator's ; the QL never sees them.
 - **Speed** : the 68008 at **7.5MHz (the default, the QL's own)**, 10MHz, 16MHz, 20MHz or **unlimited** (flat out : frames as fast as they can be run, drawn every 50th of a second). Chosen with `-speed 7.5|10|16|20|unlimited` (`-fast` is `-speed unlimited`), in the drive menu, and by a write to a control address the driver ROM documents. The choice is kept in `ql.cfg` with the ROM's. The frame stays 50Hz : a faster speed runs more cycles in each frame. If the host can't keep up, the QL runs as fast as it can (flat out, the board's is about 23.5MHz in 68000 cycles, before step 10's bus timing). The RAM test at start up is always run flat out.
 - **Not done** (to go in limits.md) : network (QLAN), real microdrive hardware, the 8049 itself, Thor / Aurora / SMSQ/E graphics, mouse.
 
@@ -170,11 +172,11 @@ Each step ends with something that can be seen and checked, and goes in as its o
 1. **The skeleton** : the environment, hardware layer, runtime, control and test apps copied, renamed, building for the board and the PC. `hello` and the test apps run on both.
 2. **The CPU** : `cpu68k`, our own, in stages, each passing its part of the SingleStepTests suite : moves and arithmetic ; logic, shifts and bits ; branches, BCD, multiply and divide ; exceptions, interrupts, supervisor mode. Then the disassembler, the random test against Musashi, `testcpu` on the board (and its speed there). This is the largest step.
 3. **The machine, booting** : the memory map, the ROM, RAM, the ZX8301 drawing the screen, the frame interrupt, the RTC. The ROM's RAM test and the F1/F2 screen appear.
-4. **The IPC** : the link protocol, status, keyboard. F1 is pressed and SuperBASIC's prompt appears ; `PRINT 1+1` works, typed on the PC's keyboard.
-5. **The debugger** for the 68008, on both. `-headless`, `-debug`.
+4. **The IPC** : the link protocol, status, keyboard. F1 is pressed (`-monitor`, or on the keyboard) and SuperBASIC's prompt appears ; `PRINT 1+1` works, typed on the PC's keyboard.
+5. **The debugger** for the 68008, on both, on F10 in every build. `-headless`, `-debug`.
 6. **control.py** : type, screen (the font matching), peek, poke, registers, reset, pause. The headless test of section 6 works.
 7. **The driver ROM and the drives** : directories first, then MDV images. `LOAD`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `mdv1_boot`. `control.py` copies files on and off.
-8. **The drive menu**, `-mdv1` ... `-mdv8`, `MOUNT`.
+8. **The drive menu** (F12), the MDV1_ / MDV2_ popups (F7 / F8), `-mdv1` ... `-mdv8`, `MOUNT`.
 9. **Sound** : the BEEP generator. **Joysticks**, `KEYROW`.
 10. **Timing** : the 68008 bus and ZX8301 contention, so the QL runs at its own speed ; the speeds (7.5, 10, 16, 20MHz, unlimited) ; flat out measured on the board and the PC.
 11. **Serial** : SER1 on UEXT / TCP.
