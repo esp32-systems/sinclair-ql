@@ -139,7 +139,7 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 
 ### 3.7 Start up, "ready", the screen as text
 
-- The QL asks F1 (monitor) or F2 (TV) at start up, and waits for a key. `-mon1` presses F1 for it, `-mon2` F2. `-load`, `-type` and `-run` press F1 if neither is given.
+- The QL asks F1 (monitor) or F2 (TV) at start up. The drive menu's **start mode** answers it : 1 (F1, monitor), 2 (F2, TV) or Ask (the default : the QL waits for a key). It is kept in `ql.cfg`. `-mon1` and `-mon2` choose 1 or 2 for this run. `-load`, `-type` and `-run` press F1 if neither is given.
 - "Ready" (the C65 looked for READY) : SuperBASIC waiting for a line in #0. Found from the screen (`ql_screen.c`) or from the ROM's state. `-load`, `-type`, `-run` wait for it, flat out until then.
 - The screen as text : the QL draws characters as bitmaps, so `ql_screen.c` reads them back by matching the screen against the ROM's font (mode 4, CSIZE 0,0, the default). That is what `control.py screen` returns.
 
@@ -147,7 +147,7 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 
 - **Sound** : only the IPC's beeper. Made in blocks into the sound part, as the SIDs are.
 - **Serial** : SER1 is the UEXT connector on the board, a TCP port (`-serial`) on the PC. SER2 later.
-- **The drive menu** (Print Screen) : the drives, an image or a directory in each, the ROM (JS or Minerva : changing it resets the QL), the speed, reset, reset and run `mdv1_boot`. Over the QL's screen ; the QL stops while it is open ; the commit bottom right.
+- **The drive menu** (Print Screen) : the drives, an image or a directory in each, the ROM (JS or Minerva : changing it resets the QL), the speed, the start mode (1, 2 or Ask), reset, reset and run `mdv1_boot`. Over the QL's screen ; the QL stops while it is open ; the commit bottom right.
 - **The debugger** (Windows key, or Ctrl Shift Alt) : registers, disassembly, memory, step, step over, breakpoint, reset, Tab for the QL's screen.
 - **Speed** : the 68008 at **7.5MHz (the default, the QL's own)**, 10MHz, 16MHz, 20MHz or **unlimited** (flat out : frames as fast as they can be run, drawn every 50th of a second). Chosen with `-speed 7.5|10|16|20|unlimited` (`-fast` is `-speed unlimited`), in the drive menu, and by a write to a control address the driver ROM documents. The choice is kept in `ql.cfg` with the ROM's. The frame stays 50Hz : a faster speed runs more cycles in each frame. If the host can't keep up, the QL runs as fast as it can (flat out, the board's is about 23.5MHz in 68000 cycles, before step 10's bus timing). The RAM test at start up is always run flat out.
 - **Not done** (to go in limits.md) : network (QLAN), real microdrive hardware, the 8049 itself, Thor / Aurora / SMSQ/E graphics, mouse.
