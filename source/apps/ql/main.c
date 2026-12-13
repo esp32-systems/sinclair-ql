@@ -86,7 +86,7 @@ int MAINPROGRAM(void) {
     QLSetFast(fastOption);
     IPCSetStartKey(tvOption ? QL_KEY_F2 : QL_KEY_F1);                               // F1 or F2, when first asked
     LOG("QL running at $%06X, the %s ROM",(unsigned)cpu68k.pc,romFile != NULL ? romFile : (useJS ? "JS" : "Minerva"));
-    uint64_t next = COMClockMicroseconds(),busy = 0;
+    uint64_t next = COMClockMicroseconds(),busy = 0,cycles = cpu68k.totalCycles,timed = next;
     uint32_t frames = 0;
     while (COMAppRunning()) {
         CTLUpdate();                                                                // Commands from the PC
@@ -98,10 +98,12 @@ int MAINPROGRAM(void) {
             QLRunFrame();
             busy += COMClockMicroseconds() - now;
             if (++frames == 250) {                                                  // Every 5 seconds, how busy.
-                uint64_t all = 250 * FRAME_US;
-                LOG("%u%% of the time running the QL (CPU %u%%, ZX8301 %u%%), %uK of on chip memory free",
+                uint64_t all = COMClockMicroseconds() - timed;                      // (Flat out, more than 5 seconds.)
+                uint64_t mhz10 = (cpu68k.totalCycles - cycles) * 10 / all;          // The 68000's cycles a second
+                LOG("%u%% of the time running the QL (CPU %u%%, ZX8301 %u%%), the CPU at %u.%uMHz, %uK of on chip memory free",
                     (unsigned)(busy * 100 / all),(unsigned)(qlTimeCPU * 100 / all),(unsigned)(qlTimeVideo * 100 / all),
-                    (unsigned)(COMGetFreeSystemMemory() / 1024));
+                    (unsigned)(mhz10 / 10),(unsigned)(mhz10 % 10),(unsigned)(COMGetFreeSystemMemory() / 1024));
+                cycles = cpu68k.totalCycles;timed = COMClockMicroseconds();
                 frames = 0;busy = 0;qlTimeCPU = qlTimeVideo = 0;
             }
         }
