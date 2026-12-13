@@ -60,7 +60,7 @@ The IPC keeps up to 16 keys, and sends at most 7 in one reply.
 
 ## Starting up
 
-Nothing is pressed for the QL: the F1/F2 question waits for a key. `-mon1` presses F1 (monitor) for it, `-mon2` F2 (TV). The key is pressed at the 50th status command, a second after the IPC is first asked. JS throws away a key it reads before its F1/F2 question is up, which is about half a second after its first status command.
+Nothing is pressed for the QL: the F1/F2 question waits for a key. `-monitor` presses F1 (monitor) for it, `-tv` F2 (TV). The key is pressed at the 50th status command, a second after the IPC is first asked. JS throws away a key it reads before its F1/F2 question is up, which is about half a second after its first status command.
 
 ## What is done
 

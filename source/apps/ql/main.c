@@ -15,8 +15,8 @@
 //          -js                 Start with the JS ROM
 //          -rom <file>         The ROM (a file on the PC, 48K) instead of the ones built in
 //          -fast               Run flat out
-//          -mon1               Answer the start up question with F1 (monitor)
-//          -mon2               Answer it with F2 (TV). Without either, it waits for a key.
+//          -monitor            Answer the start up question with F1 (monitor)
+//          -tv                 Answer it with F2 (TV). Without either, it waits for a key.
 //
 
 #include "qlpc.h"
@@ -42,8 +42,8 @@ static void _Options(void) {
         char *option = COMArgument(i),*value = COMArgument(i + 1);
         if (strcmp(option,"-js") == 0) useJS = true;
         if (strcmp(option,"-fast") == 0) fastOption = true;
-        if (strcmp(option,"-mon1") == 0) startKey = QL_KEY_F1;
-        if (strcmp(option,"-mon2") == 0) startKey = QL_KEY_F2;
+        if (strcmp(option,"-monitor") == 0) startKey = QL_KEY_F1;
+        if (strcmp(option,"-tv") == 0) startKey = QL_KEY_F2;
         if (value != NULL && strcmp(option,"-rom") == 0) romFile = value;
     }
 }

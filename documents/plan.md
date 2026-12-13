@@ -139,7 +139,7 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 
 ### 3.7 Start up, "ready", the screen as text
 
-- The QL asks F1 (monitor) or F2 (TV) at start up. The drive menu's **start mode** answers it : 1 (F1, monitor), 2 (F2, TV) or Ask (the default : the QL waits for a key). It is kept in `ql.cfg`. `-mon1` and `-mon2` choose 1 or 2 for this run. `-load`, `-type` and `-run` press F1 if neither is given.
+- The QL asks F1 (monitor) or F2 (TV) at start up. The drive menu's **start mode** answers it : 1 (F1, monitor), 2 (F2, TV) or Ask (the default : the QL waits for a key). It is kept in `ql.cfg`. `-monitor` and `-tv` choose 1 or 2 for this run. `-load`, `-type` and `-run` press F1 if neither is given.
 - "Ready" (the C65 looked for READY) : SuperBASIC waiting for a line in #0. Found from the screen (`ql_screen.c`) or from the ROM's state. `-load`, `-type`, `-run` wait for it, flat out until then.
 - The screen as text : the QL draws characters as bitmaps, so `ql_screen.c` reads them back by matching the screen against the ROM's font (mode 4, CSIZE 0,0, the default). That is what `control.py screen` returns.
 
@@ -172,7 +172,7 @@ Each step ends with something that can be seen and checked, and goes in as its o
 1. **The skeleton** : the environment, hardware layer, runtime, control and test apps copied, renamed, building for the board and the PC. `hello` and the test apps run on both.
 2. **The CPU** : `cpu68k`, our own, in stages, each passing its part of the SingleStepTests suite : moves and arithmetic ; logic, shifts and bits ; branches, BCD, multiply and divide ; exceptions, interrupts, supervisor mode. Then the disassembler, the random test against Musashi, `testcpu` on the board (and its speed there). This is the largest step.
 3. **The machine, booting** : the memory map, the ROM, RAM, the ZX8301 drawing the screen, the frame interrupt, the RTC. The ROM's RAM test and the F1/F2 screen appear.
-4. **The IPC** : the link protocol, status, keyboard. F1 is pressed (`-mon1`, or on the keyboard) and SuperBASIC's prompt appears ; `PRINT 1+1` works, typed on the PC's keyboard.
+4. **The IPC** : the link protocol, status, keyboard. F1 is pressed (`-monitor`, or on the keyboard) and SuperBASIC's prompt appears ; `PRINT 1+1` works, typed on the PC's keyboard.
 5. **The debugger** for the 68008, on both, on F10 in every build. `-headless`, `-debug`.
 6. **control.py** : type, screen (the font matching), peek, poke, registers, reset, pause. The headless test of section 6 works.
 7. **The driver ROM and the drives** : directories first, then MDV images. `LOAD`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `mdv1_boot`. `control.py` copies files on and off.
