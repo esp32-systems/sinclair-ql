@@ -198,11 +198,17 @@ pkill -x ql
 - A set of SuperBASIC programs in `source/demos/tests` (arithmetic, strings, files on MDV1_, EXEC of a machine code program), run by a script, checking the screen.
 - Anything touching start up or memory : flashed to the board, checked it boots.
 
-## 7. Decisions for you
+## 7. Decisions
 
-1. **The ROM** : JS, Minerva, or both (Minerva built in, JS on the SD card) ? Please put the ROM image(s) in `documents/`.
-2. **The CPU** : Musashi wrapped (recommended), or our own 68000 ?
-3. **The drive name** : `MDV` replacing the ROM's driver (recommended, software names `mdv1_`), or a new name (`WIN`, `DEV`) beside it ?
-4. **RAM** : 640K (128K + 512K, recommended), or the 896K of a Trump Card ?
-5. **Code from other emulators** : sQLux / uQLx are the references for the IPC protocol and the ZX8302. If their code is adapted, the project's licence must match theirs (as the C65's is GPL for xemu). Is GPL acceptable here too ?
-6. **References** : the QL Technical Guide and a QL hardware description (schematics) in `documents/`, as `c65.txt` is for the C65, would help the hardware work.
+Made :
+
+1. **The ROM** : both built in, Minerva the default, JS chosen from the drive menu (section 4).
+2. **The CPU** : our own 68000 core, generated from a table. Musashi is used only in the tests (section 3.1).
+3. **The drive name** : `MDV`, linked ahead of the ROM's driver, so software that names `mdv1_` works (section 3.5).
+4. **RAM** : 896K, as a QL with a Trump Card (section 3.2).
+
+Still open :
+
+5. **The ROM images** : please put JS and Minerva in `documents/`, with their distribution terms.
+6. **Code from other emulators** : sQLux / uQLx are the references for the IPC protocol and the ZX8302. If their code is adapted, the project's licence must match theirs (as the C65's is GPL for xemu). Is GPL acceptable here too ?
+7. **References** : the QL Technical Guide and a QL hardware description (schematics) in `documents/`, as `c65.txt` is for the C65, would help the hardware work.
