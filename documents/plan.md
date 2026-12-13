@@ -1,0 +1,208 @@
+# Sinclair QL Emulator : the plan
+
+Written 13th December 2026. A plan for a Sinclair QL emulator on the Olimex ESP32-P4-PC board, with the same code on a PC (SDL3), built the way `/aux/claude/c65-emulator` is built.
+
+## 1. What it is
+
+The QL : a Motorola 68008 at 7.5MHz, the ZX8301 (video and DRAM), the ZX8302 (real time clock, interrupts, serial transmit, microdrives, the link to the IPC), and the IPC, an 8049 microcontroller (keyboard, sound, serial receive). 128K of RAM, a 48K ROM (QDOS and SuperBASIC), two microdrives.
+
+The goals, as for the C65 :
+
+- One library of parts. Only the hardware layer differs between the board and the PC.
+- Boots a real QL ROM to SuperBASIC, on the board's HDMI, with a USB keyboard.
+- Files from the SD card, without real microdrive hardware.
+- The debugger, the disk menu (here, a drive menu), flat out, `control.py`, `-headless`.
+- Its documents, in the same places and the same style.
+
+## 2. What is taken from the C65 emulator
+
+The C65 emulator is split into the hardware layer, the machine's parts and the tools. Most of the hardware layer and the tools come over as they are.
+
+| C65 emulator | Sinclair QL | |
+| --- | --- | --- |
+| `source/environment/` | Copied | Makefiles, PlatformIO project, sdkconfig, `commit.cmake`, `download.cmake`. Names changed (`c65pc` → `qlpc`). |
+| `library/common display usb keyboard hid sound storage` | Copied | The hardware layer, board and PC (RUNTIME) versions. Unchanged but for names. |
+| `source/runtime/` | Copied | SDL3 runtime. |
+| `library/control` | Adapted | The protocol is kept. Registers, memory and screen commands are changed for the 68008 and the QL. |
+| `cpu4510/debugger` | Adapted | Same screen, keys and fonts. New register display (D0-D7, A0-A7, USP/SSP, SR, PC) and a 68000 disassembler. |
+| `c65_diskmenu.c` | Adapted | The drive menu : what is in MDV1_ to MDV8_, flat out, reset. |
+| `c65_drive.c`, `c65_image.c` | Rewritten | Same idea, the trapped SD2IEC drive : here a QDOS device driver that traps to C. |
+| `scripts/control.py`, `bin2c.py` | Copied, adapted | |
+| `scripts/makedisk.py` | Replaced | `makemdv.py` (files to an MDV image). |
+| `scripts/basic.py` | Not needed | SuperBASIC programs are plain text. `LOAD` reads them as they are. |
+| `apps/hello test*` | Copied | Tests of the hardware layer. `testcpu` becomes a 68000 test. |
+| `cpu4510`, `vic3`, `sid`, `cia`, `dma`, `c65` | Replaced | By `cpu68k`, `zx8301`, `zx8302`, `ipc`, `ql` (below). |
+
+The working rules come over too : every change through a pull request on Codeberg, the file header style, the commit message style, documents updated when what the user sees changes.
+
+## 3. The parts
+
+```
+source/library/
+    common display usb keyboard hid sound storage     (from the C65 emulator)
+    control         control.py's server                (adapted)
+    cpu68k          The 68008, its disassembler, debugger/
+    zx8301          Video : display control register, mode 4 and mode 8, a line at a time
+    zx8302          Real time clock, interrupt register, IPC link (the serial bit protocol),
+                    serial transmit, microdrive control (stubbed)
+    ipc             The 8049, emulated at a high level : its commands, the keyboard,
+                    the beeper (sound), serial receive
+    ql              The machine :
+                      ql_machine.c    memory map, the scanline loop, interrupts, expansion RAM
+                      ql_io.c         $18000-$1BFFF to the parts
+                      ql_keyboard.c   PC keys to the QL's matrix, gamepads to the joysticks
+                      ql_device.c     the trap from the driver ROM : the filing system
+                      ql_directory.c  a directory on the SD card as a drive
+                      ql_mdv.c        an MDV image as a drive
+                      ql_screen.c     the screen as text (for control.py screen, and "ready")
+                      ql_drivemenu.c  the Print Screen menu
+                      ql_serial.c     SER1 on the UEXT connector / a TCP port
+source/rom/         The driver ROM, 68000 assembler (vasm), into C by bin2c.py
+source/apps/ql/     The emulator ; and hello, testcpu, testdisplay, testinput, testsound, teststorage
+source/demos/       Demos : 68000 assembler and SuperBASIC
+source/scripts/     control.py, bin2c.py, makemdv.py, qlheader.py
+documents/          system.info, specification.md, limits.md, gettingstarted.md, install.md,
+                    hardware.md, library/*.md, scripts/*.md, the ROM(s), the board manual
+```
+
+### 3.1 The CPU (cpu68k)
+
+Our own 68000 core, in the house style, as the 4510 is.
+
+- **Generated** : a Python script (`cpu68k/scripts/generate.py`) reads a table of the instructions (pattern, size, addressing modes allowed, cycles) and writes the C : one function for each instruction and size, and a 64K entry table from opcode to function (illegal opcodes to the illegal instruction exception). The generated C is committed, so a build needs no Python beyond what it has now.
+- **The interface** as the 4510's : `CPUReset`, `CPUExecute(cycles)`, `CPUSetIRQ(level)`, `CPUStopExecution`, and a state struct (`cpu68k` : D0-D7, A0-A7, USP, SSP, SR, PC, the interrupt level, cycles run, the debugger's break addresses) that the debugger and `control.py` read.
+- **The whole 68000** : every instruction, the addressing modes, exceptions (address error, illegal, privilege, trace, TRAP, the line A and line F traps QDOS extensions use), supervisor and user mode, autovectored interrupts, STOP. A 68008 is a 68000 with an 8 bit bus, so it is the same code.
+- **Fast** : memory reads and writes are byte, word and long, inlined for RAM and ROM, a call only for I/O ; flags worked out when needed where that is faster ; the main loop as the 4510's (the interrupt lines and stop tested once each instruction).
+- **The disassembler** from the same table, for the debugger and `control.py`.
+- **Breakpoints** : the PC tested against the break addresses each instruction, only in a build with the debugger.
+
+The 68008's 8 bit bus : each word access takes two bus cycles. The cycle counts are the 68000's plus 4 for each extra byte. The ZX8301 also takes RAM cycles from the CPU while it shows the screen (the QL's 128K runs at about half speed). A first version uses a fixed factor, tuned so that a SuperBASIC `FOR` loop runs at the QL's speed.
+
+Testing, as `test/` was for the 4510 against xemu :
+
+- The SingleStepTests 680x0 suite (JSON : thousands of tests for each opcode, the registers and memory before and after, and the cycles, from a reference 68000). `make -C source/library/cpu68k/test` downloads it at a fixed commit and runs it all.
+- Random instructions against Musashi (MIT licence, so no licence question : used only in the test, not built into the emulator), as the 4510 was checked against xemu's CPU, for what the suite doesn't cover : sequences, exceptions, interrupts.
+- Then QDOS itself : JS and Minerva both booting is a broad test.
+
+### 3.2 The memory map (ql_machine.c)
+
+| Address | |
+| --- | --- |
+| $00000-$0BFFF | ROM, 48K (QDOS and SuperBASIC : JS or Minerva) |
+| $0C000-$0FFFF | ROM cartridge port, 16K : **the driver ROM goes here** |
+| $10000-$17FFF | Unused (a Trump Card's ROM would be here) |
+| $18000-$1BFFF | ZX8301 / ZX8302 |
+| $1C000-$1FFFF | Expansion I/O : the driver ROM's trap addresses |
+| $20000-$3FFFF | 128K RAM. Screen 0 at $20000, screen 1 at $28000 |
+| $40000-$FFFFF | Expansion RAM, 768K : **896K in all**, as a QL with a Trump Card |
+
+All the expansion space is RAM, as on a Trump Card, so there is no expansion ROM space at $C0000 : the driver ROM is in the cartridge port. Both ROMs find and use the 896K at start up.
+
+The base 128K (the screen and the system variables) in internal memory, the 768K expansion in PSRAM (the P4's internal memory is not big enough for it all). The C65's lesson : PSRAM is slower, keep hot paths internal. If the QL is slow on the board because QDOS puts its busy data high in memory, a cache or moving part of the expansion inside is the fix to try.
+
+### 3.3 Video (zx8301)
+
+- Display control register ($18063) : mode 4 (512 x 256, 4 colours) or mode 8 (256 x 256, 8 colours, flashing), screen 0 or 1, blank.
+- Mode 4 : a word is 8 pixels, green bits in the high byte, red in the low. Mode 8 : a word is 4 pixels, green and flash in the high byte, red and blue in the low.
+- Output : 512 x 256 doubled to 1024 x 512, centred in 1280 x 720, with a border. Mode 8's 256 pixels are 4 wide.
+- Drawn a line at a time from RAM, as vic3 is, with the C65's row-to-PSRAM DMA path on the board. The QL has no raster interrupts, so a line at a time is exact enough. Only redraw lines whose RAM has been written (the C65's last optimisation) : most frames nothing changes.
+
+### 3.4 ZX8302 and the IPC
+
+- **Real time clock** ($18000-$18003) : seconds since 1st January 1961, from the host's clock on the PC. On the board, from the time `control.py` sets, or a fixed date.
+- **Interrupts** : the 50Hz frame (gap) interrupt, the interface (IPC) interrupt and transmit. Read status, mask and clear at $18021. All go to the 68008 at level 2 (autovector).
+- **The IPC link** : QDOS talks to the 8049 a bit at a time through $18003 (write) and $18020 (read). The ZX8302 side is emulated exactly. The 8049 itself is emulated at a high level (as sQLux and uQLx do), not by running its ROM. Its commands :
+  - status, keyboard read (characters and the modifier keys), key row (`KEYROW`, used by games), 
+  - initiate and kill sound : the BEEP generator (two pitches, interval, duration, step, wrap, randomness, fuzziness), emulated and fed to the sound part,
+  - serial receive and baud rate.
+- **Serial transmit** ($18022) and the microdrive control bits : transmit to `ql_serial.c`. The microdrive motor and data are stubbed (the ROM's MDV driver finds no cartridge), as the C65's F011 is given no disk.
+
+The exact register bits are to be checked against the QL Technical Guide and sQLux's source before writing them, and noted in `documents/library/zx8302.md`.
+
+### 3.5 Files : the driver ROM (ql_device.c, source/rom)
+
+The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS loads device drivers from a ROM in the cartridge port at start up. So :
+
+- A small ROM, in 68000 assembler (vasm), at $0C000. At start up it links a directory device driver (open, close, I/O, format) and prints a line on the start screen.
+- Each driver entry writes to a trap address in $1C000 (unused expansion I/O). `ql_device.c` does the work in C, with the 68000's registers, and returns QDOS's error code in D0. As with the C65 : the trap must leave the registers and flags as QDOS expects.
+- The driver is named `MDV`, linked ahead of the ROM's, so software that names `mdv1_` works. Drives MDV1_ to MDV8_.
+- Each drive is a directory on the SD card (`ql_directory.c`) or an MDV image (`ql_mdv.c`, the usual 174930 byte format, read and written at the sector level, not through emulated microdrive hardware), as the C65's units take a directory or a D64/D71/D81.
+- QDOS file headers : file type and data space (for `EXEC`) kept with an executable file. The convention to use is the "XTcc" trailer that QL cross compilers use, so files can go between the PC and the QL. Names : QDOS's `_` as the PC's `/` in directories, at most 36 characters.
+- `default` directory (or `boot.mdv`) is MDV1_ at the start : QDOS runs `mdv1_boot` if it is there.
+
+### 3.6 The keyboard and joysticks (ql_keyboard.c)
+
+- PC keys to the QL's 8 x 8 matrix by position. The QL's own keys : F1-F5, the cursor keys, ESC, TAB, CAPS LOCK, ALT, CTRL, SHIFT.
+- The IPC's keyboard read gets characters from the matrix as the 8049 does (repeat, CTRL-ALT-7 ...) ; `KEYROW` reads the matrix directly.
+- The QL's joysticks are keys : CTL1 is the cursor keys and space, CTL2 is F1-F5. Gamepads (and the numeric keypad) press those.
+- Typing (`-type`, `control.py type`) goes into the IPC's key buffer.
+
+### 3.7 Start up, "ready", the screen as text
+
+- The QL asks F1 (monitor) or F2 (TV) at start up. `-tv` chooses F2 ; otherwise F1 is pressed as soon as the IPC is asked for a key.
+- "Ready" (the C65 looked for READY) : SuperBASIC waiting for a line in #0. Found from the screen (`ql_screen.c`) or from the ROM's state. `-load`, `-type`, `-run` wait for it, flat out until then.
+- The screen as text : the QL draws characters as bitmaps, so `ql_screen.c` reads them back by matching the screen against the ROM's font (mode 4, CSIZE 0,0, the default). That is what `control.py screen` returns.
+
+### 3.8 The rest
+
+- **Sound** : only the IPC's beeper. Made in blocks into the sound part, as the SIDs are.
+- **Serial** : SER1 is the UEXT connector on the board, a TCP port (`-serial`) on the PC. SER2 later.
+- **The drive menu** (Print Screen) : the drives, an image or a directory in each, the ROM (JS or Minerva : changing it resets the QL), flat out, reset, reset and run `mdv1_boot`. Over the QL's screen ; the QL stops while it is open ; the commit bottom right.
+- **The debugger** (Windows key, or Ctrl Shift Alt) : registers, disassembly, memory, step, step over, breakpoint, reset, Tab for the QL's screen.
+- **Flat out** : `-fast`, the menu, and a write to a control address the driver ROM documents.
+- **Not done** (to go in limits.md) : network (QLAN), real microdrive hardware, the 8049 itself, Thor / Aurora / SMSQ/E graphics, mouse.
+
+## 4. The ROM
+
+Both ROMs are built in (from `documents/`, by `bin2c.py`, as the C65's is), and the drive menu chooses between them :
+
+- **JS** : the Sinclair ROM most QLs had. Its distribution for emulators is allowed (to be confirmed, and the terms noted in `documents/`).
+- **Minerva** : the later replacement ROM, released as open source (its licence to be confirmed and noted). It fixes many QDOS bugs and is faster. **The default.**
+
+The choice is kept on the SD card (`ql.cfg`) and used at the next start. `-js` and `-minerva` choose on the PC. `ql.rom` on the SD card, or `-rom`, replaces both, as `c65.rom` does.
+
+Anything that depends on the ROM (finding "ready", the font for the screen as text, where the system variables are) is found from QDOS's own pointers, not fixed addresses, so it works with both. Both are tested before every pull request.
+
+## 5. The order of work
+
+Each step ends with something that can be seen and checked, and goes in as its own pull request.
+
+1. **The skeleton** : the environment, hardware layer, runtime, control and test apps copied, renamed, building for the board and the PC. `hello` and the test apps run on both.
+2. **The CPU** : `cpu68k`, our own, in stages, each passing its part of the SingleStepTests suite : moves and arithmetic ; logic, shifts and bits ; branches, BCD, multiply and divide ; exceptions, interrupts, supervisor mode. Then the disassembler, the random test against Musashi, `testcpu` on the board (and its speed there). This is the largest step.
+3. **The machine, booting** : the memory map, the ROM, RAM, the ZX8301 drawing the screen, the frame interrupt, the RTC. The ROM's RAM test and the F1/F2 screen appear.
+4. **The IPC** : the link protocol, status, keyboard. F1 is pressed and SuperBASIC's prompt appears ; `PRINT 1+1` works, typed on the PC's keyboard.
+5. **The debugger** for the 68008, on both. `-headless`, `-debug`.
+6. **control.py** : type, screen (the font matching), peek, poke, registers, reset, pause. The headless test of section 6 works.
+7. **The driver ROM and the drives** : directories first, then MDV images. `LOAD`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `mdv1_boot`. `control.py` copies files on and off.
+8. **The drive menu**, `-mdv1` ... `-mdv8`, `MOUNT`.
+9. **Sound** : the BEEP generator. **Joysticks**, `KEYROW`.
+10. **Timing** : the 68008 bus and ZX8301 contention, so the QL runs at its own speed ; flat out measured on the board and the PC.
+11. **Serial** : SER1 on UEXT / TCP.
+12. **The demos** : `helloworld` (68000, QDOS traps), keyboard, sound, graphics in mode 4 and mode 8 (assembler and SuperBASIC), on `boot.mdv` with a menu.
+13. **The documents** : README table, system.info, gettingstarted, limits, install, library/*.md, scripts/*.md.
+
+## 6. Testing
+
+As the C65's :
+
+```
+(timeout 60 run/ql.sh -headless -control > log 2>&1 &)
+C="python3 source/scripts/control.py -r"
+until $C ready; do sleep 1; done
+$C type 'print 1+1\n' ; $C screen
+pkill -x ql
+```
+
+- The CPU against SingleStepTests, after any change to it.
+- Boot to SuperBASIC with each ROM, headless, before each pull request.
+- A set of SuperBASIC programs in `source/demos/tests` (arithmetic, strings, files on MDV1_, EXEC of a machine code program), run by a script, checking the screen.
+- Anything touching start up or memory : flashed to the board, checked it boots.
+
+## 7. Decisions for you
+
+1. **The ROM** : JS, Minerva, or both (Minerva built in, JS on the SD card) ? Please put the ROM image(s) in `documents/`.
+2. **The CPU** : Musashi wrapped (recommended), or our own 68000 ?
+3. **The drive name** : `MDV` replacing the ROM's driver (recommended, software names `mdv1_`), or a new name (`WIN`, `DEV`) beside it ?
+4. **RAM** : 640K (128K + 512K, recommended), or the 896K of a Trump Card ?
+5. **Code from other emulators** : sQLux / uQLx are the references for the IPC protocol and the ZX8302. If their code is adapted, the project's licence must match theirs (as the C65's is GPL for xemu). Is GPL acceptable here too ?
+6. **References** : the QL Technical Guide and a QL hardware description (schematics) in `documents/`, as `c65.txt` is for the C65, would help the hardware work.
