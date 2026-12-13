@@ -1,4 +1,5 @@
   -js              start with the JS ROM, rather than Minerva
   -rom <file>      use another ROM (48K), rather than the built in ones
   -fast            run flat out
-  -tv              answer the start up question with F2 (TV), rather than F1 (monitor)
+  -mon1            answer the start up question with F1 (monitor)
+  -mon2            answer it with F2 (TV) ; without either, the QL waits for a key
