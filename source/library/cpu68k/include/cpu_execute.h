@@ -56,11 +56,11 @@
 #error "Define CPU_WRITE16(address,data) before including cpu_execute.h"
 #endif
 #ifndef CPU_READ32
-#define CPU_READ32(a)       ((((uint32_t)CPU_READ16(a)) << 16) | CPU_READ16((a)+2))
+#define CPU_READ32(a)       ((((uint32_t)CPU_READ16(a)) << 16) | CPU_READ16(((a)+2) & _ADDRMASK))
 #endif
 #ifndef CPU_WRITE32
 #define CPU_WRITE32(a,d)    { uint32_t _d32 = (d);uint32_t _a32 = (a); \
-                              CPU_WRITE16(_a32,_d32 >> 16);CPU_WRITE16(_a32+2,_d32 & 0xFFFF); }
+                              CPU_WRITE16(_a32,_d32 >> 16);CPU_WRITE16((_a32+2) & _ADDRMASK,_d32 & 0xFFFF); }
 #endif
 #ifndef CPU_FETCH16
 #define CPU_FETCH16(a)      CPU_READ16(a)
@@ -73,6 +73,7 @@
 
 static int _cpuCycles;                                                              // Cycles run in this CPUExecute()
 static jmp_buf _cpuAbort;                                                           // An address error ends the instruction.
+static bool _cpuNoTrace;                                                            // Not traced : illegal, privileged.
 
 #define CYC(n)              _cpuCycles += (n)
 #define DREG(n)             cpu68k.r[n]
@@ -115,6 +116,10 @@ static void _CPUPush32(uint32_t d) {
 //
 static void _CPUException(int vector,uint32_t pc) {
     uint32_t sr = _CPUEnterSupervisor();
+    if (cpu68k.r[15] & 1) {                                                         // An address error stacking it,
+        cpu68k.halted = true;                                                       // and stacking that : the 68000
+        longjmp(_cpuAbort,1);                                                       // halts (a double fault).
+    }
     _CPUPush32(pc);
     _CPUPush16(sr);
     _CPUJump(CPU_READ32((vector * 4) & _ADDRMASK),0);
@@ -321,7 +326,6 @@ void CPUReset(void) {
 //
 static inline bool _CPUInterrupt(void) {
     uint32_t level = cpu68k.irqLevel;
-    if (level < 7) cpu68k.nmiTaken = false;
     if (level > cpu68k.intMask || (level == 7 && !cpu68k.nmiTaken)) {
         if (level == 7) cpu68k.nmiTaken = true;
         cpu68k.stopped = false;
@@ -348,13 +352,16 @@ int CPUExecute(int cycles) {
     }
     while (_cpuCycles < cycles && !cpu68k.stopExecution) {
         if (cpu68k.halted) { _cpuCycles = cycles;break; }
+        if (cpu68k.irqLevel < 7) cpu68k.nmiTaken = false;                         // Level 7 : again when it goes to 7.
         if (cpu68k.irqLevel != 0) _CPUInterrupt();
         if (cpu68k.stopped) { _cpuCycles = cycles;break; }                           // STOP : time passes.
         bool trace = cpu68k.t;
         uint32_t opcode = _F16();
         cpu68k.ir = opcode;
+        _cpuNoTrace = false;
         _cpuHandlers[cpuDecode[opcode]](opcode);
-        if (trace) {
+        if (trace && !_cpuNoTrace) {                                                // (After TRAP, CHK ... too.)
+            cpu68k.stopped = false;                                                 // (STOP is traced, and ends.)
             _CPUException(9,cpu68k.pc);
             CYC(34);
         }

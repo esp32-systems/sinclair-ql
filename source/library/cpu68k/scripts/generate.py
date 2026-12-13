@@ -207,7 +207,7 @@ def sizebits(size):                                                             
     return { "b":0,"w":1,"l":2 }[size]
 
 def privileged():                                                               # Supervisor only
-    return ["if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }"]
+    return ["if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }"]
 
 def signextend(size,value):
     return { "b":"(uint32_t)(int32_t)(int8_t)({0})","w":"(uint32_t)(int32_t)(int16_t)({0})",
@@ -784,10 +784,11 @@ def write(includeDir,srcDir):
     with open(os.path.join(includeDir,"cpu_handlers.h"),"w") as h:
         h.write(HEADER.format("cpu_handlers.h","The 68000's instruction handlers (included by cpu_execute.h)."))
         h.write("#pragma once\n\n")
-        h.write("//\n//      An illegal opcode : line A ($Axxx) and line F ($Fxxx) have their own vectors.\n//\n")
+        h.write("//\n//      An illegal opcode : line A ($Axxx) and line F ($Fxxx) have their own vectors. Not traced,\n")
+        h.write("//      as it doesn't run.\n//\n")
         h.write("static void _ILLEGAL(uint32_t op) {\n")
         h.write("    int vector = ((op >> 12) == 0xA) ? 10 : ((op >> 12) == 0xF) ? 11 : 4;\n")
-        h.write("    _CPUException(vector,cpu68k.pc - 2);\n    CYC(34);\n}\n\n")
+        h.write("    _CPUException(vector,cpu68k.pc - 2);\n    _cpuNoTrace = true;\n    CYC(34);\n}\n\n")
         for cname,name,body,dis in handlers:
             h.write("static void {0}(uint32_t op) {{\n".format(cname))
             for line in body:

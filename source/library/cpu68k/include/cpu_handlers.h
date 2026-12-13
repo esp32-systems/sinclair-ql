@@ -14,11 +14,13 @@
 #pragma once
 
 //
-//      An illegal opcode : line A ($Axxx) and line F ($Fxxx) have their own vectors.
+//      An illegal opcode : line A ($Axxx) and line F ($Fxxx) have their own vectors. Not traced,
+//      as it doesn't run.
 //
 static void _ILLEGAL(uint32_t op) {
     int vector = ((op >> 12) == 0xA) ? 10 : ((op >> 12) == 0xF) ? 11 : 4;
     _CPUException(vector,cpu68k.pc - 2);
+    _cpuNoTrace = true;
     CYC(34);
 }
 
@@ -10571,7 +10573,7 @@ static void _ORItoCCR(uint32_t op) {
 static void _ORItoSR(uint32_t op) {
     uint32_t src;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     src = _F16();
     CPUSetSR(CPUGetSR() | src);
     CYC(20);
@@ -10587,7 +10589,7 @@ static void _ANDItoCCR(uint32_t op) {
 static void _ANDItoSR(uint32_t op) {
     uint32_t src;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     src = _F16();
     CPUSetSR(CPUGetSR() & src);
     CYC(20);
@@ -10603,7 +10605,7 @@ static void _EORItoCCR(uint32_t op) {
 static void _EORItoSR(uint32_t op) {
     uint32_t src;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     src = _F16();
     CPUSetSR(CPUGetSR() ^ src);
     CYC(20);
@@ -17570,7 +17572,7 @@ static void _RTR(uint32_t op) {
 static void _RTE(uint32_t op) {
     uint32_t src;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     src = _R16(cpu68k.r[15],0,-2);cpu68k.r[15] += 2;
     pc = _R32(cpu68k.r[15],4,-2);cpu68k.r[15] += 4;
     CPUSetSR(src);
@@ -17999,7 +18001,7 @@ static void _NOP(uint32_t op) {
 
 static void _RESET(uint32_t op) {
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     CPU_RESET_DEVICES();
     CYC(132);
 }
@@ -18007,7 +18009,7 @@ static void _RESET(uint32_t op) {
 static void _STOP(uint32_t op) {
     uint32_t src;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     src = _F16();
     CPUSetSR(src);
     cpu68k.stopped = true;
@@ -18028,7 +18030,7 @@ static void _TRAP(uint32_t op) {
 static void _MOVEtoUSP(uint32_t op) {
     uint32_t ry = op & 7;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     cpu68k.usp = AREG(ry);
     CYC(4);
 }
@@ -18036,7 +18038,7 @@ static void _MOVEtoUSP(uint32_t op) {
 static void _MOVEfromUSP(uint32_t op) {
     uint32_t ry = op & 7;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     AREG(ry) = cpu68k.usp;
     CYC(4);
 }
@@ -18053,7 +18055,7 @@ static void _MOVEtoSR_Dn(uint32_t op) {
     uint32_t src;
     uint32_t ry = op & 7;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     src = DREG(ry) & 0xFFFFu;
     CPUSetSR(src);
     CYC(12);
@@ -18089,7 +18091,7 @@ static void _MOVEtoSR_AI(uint32_t op) {
     uint32_t src;
     uint32_t ry = op & 7;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     ea = AREG(ry);
     src = _R16(ea,0,-2);
     CPUSetSR(src);
@@ -18128,7 +18130,7 @@ static void _MOVEtoSR_PI(uint32_t op) {
     uint32_t src;
     uint32_t ry = op & 7;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     ea = AREG(ry);AREG(ry) += 2;
     src = _R16(ea,0,-2);
     CPUSetSR(src);
@@ -18167,7 +18169,7 @@ static void _MOVEtoSR_PD(uint32_t op) {
     uint32_t src;
     uint32_t ry = op & 7;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     AREG(ry) -= 2;ea = AREG(ry);
     src = _R16(ea,2,-2);
     CPUSetSR(src);
@@ -18206,7 +18208,7 @@ static void _MOVEtoSR_DI(uint32_t op) {
     uint32_t src;
     uint32_t ry = op & 7;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)_F16();
     src = _R16(ea,4,-2);
     CPUSetSR(src);
@@ -18245,7 +18247,7 @@ static void _MOVEtoSR_IX(uint32_t op) {
     uint32_t src;
     uint32_t ry = op & 7;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     ea = _IndexEA(AREG(ry));
     src = _R16(ea,6,-2);
     CPUSetSR(src);
@@ -18282,7 +18284,7 @@ static void _MOVEtoSR_AW(uint32_t op) {
     uint32_t ea;
     uint32_t src;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     ea = (uint32_t)(int32_t)(int16_t)_F16();
     src = _R16(ea,4,-2);
     CPUSetSR(src);
@@ -18318,7 +18320,7 @@ static void _MOVEtoSR_AL(uint32_t op) {
     uint32_t ea;
     uint32_t src;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     ea = _F32();
     src = _R16(ea,8,-2);
     CPUSetSR(src);
@@ -18355,7 +18357,7 @@ static void _MOVEtoSR_PCDI(uint32_t op) {
     uint32_t ea;
     uint32_t src;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     ea = cpu68k.pc;ea += (uint32_t)(int32_t)(int16_t)_F16();
     src = _R16(ea,4,-2);
     CPUSetSR(src);
@@ -18392,7 +18394,7 @@ static void _MOVEtoSR_PCIX(uint32_t op) {
     uint32_t ea;
     uint32_t src;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     ea = _IndexEA(cpu68k.pc);
     src = _R16(ea,6,-2);
     CPUSetSR(src);
@@ -18425,7 +18427,7 @@ static void _MOVEtoCCR_IMM(uint32_t op) {
 static void _MOVEtoSR_IMM(uint32_t op) {
     uint32_t src;
     uint32_t pc;
-    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);CYC(34);return; }
+    if (!cpu68k.s) { _CPUException(8,cpu68k.pc - 2);_cpuNoTrace = true;CYC(34);return; }
     src = _F16();
     CPUSetSR(src);
     CYC(16);
