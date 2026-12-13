@@ -147,9 +147,9 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 
 - **Sound** : only the IPC's beeper. Made in blocks into the sound part, as the SIDs are.
 - **Serial** : SER1 is the UEXT connector on the board, a TCP port (`-serial`) on the PC. SER2 later.
-- **The drive menu** (Print Screen) : the drives, an image or a directory in each, the ROM (JS or Minerva : changing it resets the QL), flat out, reset, reset and run `mdv1_boot`. Over the QL's screen ; the QL stops while it is open ; the commit bottom right.
+- **The drive menu** (Print Screen) : the drives, an image or a directory in each, the ROM (JS or Minerva : changing it resets the QL), the speed, reset, reset and run `mdv1_boot`. Over the QL's screen ; the QL stops while it is open ; the commit bottom right.
 - **The debugger** (Windows key, or Ctrl Shift Alt) : registers, disassembly, memory, step, step over, breakpoint, reset, Tab for the QL's screen.
-- **Flat out** : `-fast`, the menu, and a write to a control address the driver ROM documents.
+- **Speed** : the 68008 at **7.5MHz (the default, the QL's own)**, 10MHz, 16MHz, 20MHz or **unlimited** (flat out : frames as fast as they can be run, drawn every 50th of a second). Chosen with `-speed 7.5|10|16|20|unlimited` (`-fast` is `-speed unlimited`), in the drive menu, and by a write to a control address the driver ROM documents. The choice is kept in `ql.cfg` with the ROM's. The frame stays 50Hz : a faster speed runs more cycles in each frame. If the host can't keep up, the QL runs as fast as it can (flat out, the board's is about 23.5MHz in 68000 cycles, before step 10's bus timing). The RAM test at start up is always run flat out.
 - **Not done** (to go in limits.md) : network (QLAN), real microdrive hardware, the 8049 itself, Thor / Aurora / SMSQ/E graphics, mouse.
 
 ## 4. The ROM
@@ -176,7 +176,7 @@ Each step ends with something that can be seen and checked, and goes in as its o
 7. **The driver ROM and the drives** : directories first, then MDV images. `LOAD`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `mdv1_boot`. `control.py` copies files on and off.
 8. **The drive menu**, `-mdv1` ... `-mdv8`, `MOUNT`.
 9. **Sound** : the BEEP generator. **Joysticks**, `KEYROW`.
-10. **Timing** : the 68008 bus and ZX8301 contention, so the QL runs at its own speed ; flat out measured on the board and the PC.
+10. **Timing** : the 68008 bus and ZX8301 contention, so the QL runs at its own speed ; the speeds (7.5, 10, 16, 20MHz, unlimited) ; flat out measured on the board and the PC.
 11. **Serial** : SER1 on UEXT / TCP.
 12. **The demos** : `helloworld` (68000, QDOS traps), keyboard, sound, graphics in mode 4 and mode 8 (assembler and SuperBASIC), on `boot.mdv` with a menu.
 13. **The documents** : README table, system.info, gettingstarted, limits, install, library/*.md, scripts/*.md.
