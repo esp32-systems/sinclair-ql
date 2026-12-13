@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage cpu68k control zx8301 zx8302 ql)
+set(LIBRARY_PARTS common display usb keyboard hid sound storage cpu68k control zx8301 zx8302 ipc ql)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)

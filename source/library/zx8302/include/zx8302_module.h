@@ -12,9 +12,8 @@
 //
 //      Its registers, at $18000-$18003 and $18020-$18023, are in documents/library/zx8302.md
 //
-//      Done so far : the real time clock, the interrupt register and the frame interrupt.
-//      The IPC link reads as never busy, and the 8049 as sending nothing (step 4 of the
-//      plan) ; serial and the microdrives do nothing.
+//      Done so far : the real time clock, the interrupt register and the frame interrupt,
+//      the IPC link (to the ipc part, never busy). Serial and the microdrives do nothing.
 //
 
 #pragma once
@@ -27,7 +26,8 @@
 #define ZX8302_INT_FRAME        (0x08)
 #define ZX8302_INT_EXTERNAL     (0x10)
 
-void ZX8302Initialise(void (*interrupt)(bool on));                                  // interrupt : the line to the CPU (level 2)
+void ZX8302Initialise(void (*interrupt)(bool on),uint8_t (*link)(uint8_t bit));      // interrupt : the line to the CPU (level 2)
+                                                                                    // link : a bit to the IPC, its bit back
 void ZX8302Reset(void);
 uint8_t ZX8302Read(uint32_t address);                                               // $18000-$18003, $18020-$18023
 void ZX8302Write(uint32_t address,uint8_t data);
