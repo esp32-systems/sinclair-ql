@@ -30,3 +30,9 @@ extern const CPUPATTERN cpuPatterns[];
 extern const int cpuPatternCount;
 extern const char *const cpuNames[];
 extern const uint16_t cpuHandlerNames[];                                            // Each handler's name, in cpuNames[]
+
+//
+//      The disassembly : each handler's format (see scripts/generate.py), in cpuFormats[].
+//
+extern const char *const cpuFormats[];
+extern const uint16_t cpuHandlerFormats[];

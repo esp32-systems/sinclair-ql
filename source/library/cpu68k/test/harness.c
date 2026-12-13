@@ -20,7 +20,10 @@
 //
 //      -v shows the first failures of each file, -a includes the address error tests in the
 //      failures shown. -d writes build/frames.txt : for each address error test, the stack
-//      frame we made and the one expected.
+//      frame we made and the one expected. -s writes build/disassembly.txt : for each test,
+//      its name, our disassembly, its length, how far the PC moved, the SR before and whether
+//      it is an address error test, which
+//      checkdisassembly.py checks.
 //
 
 #include <stdio.h>
@@ -102,6 +105,11 @@ static bool _ReadState(char *line,STATE *s) {
 
 static char failure[4096];
 static FILE *dumpFile = NULL;                                                       // -d : address error frames
+static FILE *disassemblyFile = NULL;                                                // -s : disassembly
+
+static uint16_t _Read16(uint32_t a) {
+    return (memory[a & 0xFFFFFF] << 8) | memory[(a + 1) & 0xFFFFFF];
+}
 static const char *testName;
 static bool testIsAddressError;
 
@@ -145,6 +153,12 @@ static int _RunTest(STATE *before,STATE *after,int cycles) {
     cpu68k.irqLevel = 0;cpu68k.stopped = cpu68k.halted = false;
     writtenCount = 0;
 
+    if (disassemblyFile != NULL) {
+        char text[128];
+        int length = CPUDisassemble(pc,_Read16,text);
+        fprintf(disassemblyFile,"%s|%s|%d|%d|%04X|%d\n",testName,text,length,(int)(after->reg[18] - pc),before->reg[17],
+                testIsAddressError);
+    }
     int ran = CPUExecute(1);
 
     int result = 0;
@@ -232,9 +246,10 @@ int main(int argc,char *argv[]) {
         if (strcmp(argv[first],"-v") == 0) verbose = true;
         if (strcmp(argv[first],"-a") == 0) showAddressErrors = true;
         if (strcmp(argv[first],"-d") == 0) dumpFile = fopen("build/frames.txt","w");
+        if (strcmp(argv[first],"-s") == 0) disassemblyFile = fopen("build/disassembly.txt","w");
         first++;
     }
-    if (first >= argc) { printf("harness [-v] [-a] [-d] <map.txt> <tests.txt> ...\n");return 1; }
+    if (first >= argc) { printf("harness [-v] [-a] [-d] [-s] <map.txt> <tests.txt> ...\n");return 1; }
     CPUInitialiseDecoder();
     int mapErrors = _CheckMap(argv[first++]);
     static char line[65536],name[256];

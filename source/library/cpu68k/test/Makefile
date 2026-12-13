@@ -13,6 +13,7 @@
 #       make                all the tests
 #       make test ONLY=ADD  only the files whose names start ADD (e.g. ADD.b, ADDA.l, ADDX.w)
 #       make test ARGS=-v   show the first failures of each file (-a : address errors too)
+#       make disassembly    check the disassembler against the tests' names and lengths
 #
 #       The tests are about 200MB, downloaded once into build/, and made into text there
 #       (convert.py) the first time.
@@ -47,7 +48,7 @@ $(TESTS)/.download-complete:
 $(CONVERTED)/map.txt: $(TESTS)/.download-complete convert.py
 	python3 convert.py $(TESTS)/68000/v1 $(TESTS)/map/68000.official.json $(CONVERTED)
 
-SOURCES = harness.c ../src/cpu_state.c ../src/cpu_decode.c ../src/cpu_patterns.c
+SOURCES = harness.c ../src/cpu_state.c ../src/cpu_decode.c ../src/cpu_patterns.c ../src/cpu_disassemble.c
 
 $(BUILD)/harness: $(SOURCES) $(wildcard ../include/*.h)
 	mkdir -p $(BUILD)
@@ -55,6 +56,10 @@ $(BUILD)/harness: $(SOURCES) $(wildcard ../include/*.h)
 
 test: $(BUILD)/harness $(CONVERTED)/map.txt
 	$(BUILD)/harness $(ARGS) $(CONVERTED)/map.txt $(filter-out %/map.txt,$(sort $(wildcard $(CONVERTED)/$(ONLY)*.txt))) 
+
+disassembly: $(BUILD)/harness $(CONVERTED)/map.txt
+	$(BUILD)/harness -s $(CONVERTED)/map.txt $(filter-out %/map.txt,$(sort $(wildcard $(CONVERTED)/$(ONLY)*.txt))) >/dev/null
+	python3 checkdisassembly.py $(BUILD)/disassembly.txt
 
 clean:
 	rm -f $(BUILD)/harness

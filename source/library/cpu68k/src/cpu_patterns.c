@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      cpu_patterns.c
-//      Purpose :   The 68000's opcodes : which handler each is, and its name.
+//      Purpose :   The 68000's opcodes : which handler each is, its name, its disassembly.
 //      Date :      13th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -1669,6 +1669,1814 @@ const uint16_t cpuHandlerNames[1526] = {
     124,   // _MOVEfromSR_IX
     124,   // _MOVEfromSR_AW
     124,   // _MOVEfromSR_AL
+};
+
+const char *const cpuFormats[] = {
+    "move.b %Eb,%Fb",
+    "move.l %El,%Fl",
+    "movea.l %El,%Ax",
+    "move.w %Ew,%Fw",
+    "movea.w %Ew,%Ax",
+    "moveq %Qb,%Dx",
+    "add.b %Eb,%Dx",
+    "add.b %Dx,%Eb",
+    "add.w %Ew,%Dx",
+    "add.w %Dx,%Ew",
+    "add.l %El,%Dx",
+    "add.l %Dx,%El",
+    "adda.w %Ew,%Ax",
+    "adda.l %El,%Ax",
+    "sub.b %Eb,%Dx",
+    "sub.b %Dx,%Eb",
+    "sub.w %Ew,%Dx",
+    "sub.w %Dx,%Ew",
+    "sub.l %El,%Dx",
+    "sub.l %Dx,%El",
+    "suba.w %Ew,%Ax",
+    "suba.l %El,%Ax",
+    "cmp.b %Eb,%Dx",
+    "cmp.w %Ew,%Dx",
+    "cmp.l %El,%Dx",
+    "cmpa.w %Ew,%Ax",
+    "cmpa.l %El,%Ax",
+    "and.b %Eb,%Dx",
+    "and.b %Dx,%Eb",
+    "and.w %Ew,%Dx",
+    "and.w %Dx,%Ew",
+    "and.l %El,%Dx",
+    "and.l %Dx,%El",
+    "or.b %Eb,%Dx",
+    "or.b %Dx,%Eb",
+    "or.w %Ew,%Dx",
+    "or.w %Dx,%Ew",
+    "or.l %El,%Dx",
+    "or.l %Dx,%El",
+    "eor.b %Dx,%Eb",
+    "eor.w %Dx,%Ew",
+    "eor.l %Dx,%El",
+    "ori.b %Ib,%Eb",
+    "ori.w %Iw,%Ew",
+    "ori.l %Il,%El",
+    "andi.b %Ib,%Eb",
+    "andi.w %Iw,%Ew",
+    "andi.l %Il,%El",
+    "subi.b %Ib,%Eb",
+    "subi.w %Iw,%Ew",
+    "subi.l %Il,%El",
+    "addi.b %Ib,%Eb",
+    "addi.w %Iw,%Ew",
+    "addi.l %Il,%El",
+    "eori.b %Ib,%Eb",
+    "eori.w %Iw,%Ew",
+    "eori.l %Il,%El",
+    "cmpi.b %Ib,%Eb",
+    "cmpi.w %Iw,%Ew",
+    "cmpi.l %Il,%El",
+    "ori %Ib,CCR",
+    "ori %Iw,SR",
+    "andi %Ib,CCR",
+    "andi %Iw,SR",
+    "eori %Ib,CCR",
+    "eori %Iw,SR",
+    "addq.b %q9,%Eb",
+    "addq.w %q9,%Ew",
+    "addq.l %q9,%El",
+    "subq.b %q9,%Eb",
+    "subq.w %q9,%Ew",
+    "subq.l %q9,%El",
+    "addx.b %Dy,%Dx",
+    "addx.b %-y,%-x",
+    "addx.w %Dy,%Dx",
+    "addx.w %-y,%-x",
+    "addx.l %Dy,%Dx",
+    "addx.l %-y,%-x",
+    "subx.b %Dy,%Dx",
+    "subx.b %-y,%-x",
+    "subx.w %Dy,%Dx",
+    "subx.w %-y,%-x",
+    "subx.l %Dy,%Dx",
+    "subx.l %-y,%-x",
+    "abcd %Dy,%Dx",
+    "abcd %-y,%-x",
+    "sbcd %Dy,%Dx",
+    "sbcd %-y,%-x",
+    "cmpm.b %+y,%+x",
+    "cmpm.w %+y,%+x",
+    "cmpm.l %+y,%+x",
+    "mulu %Ew,%Dx",
+    "muls %Ew,%Dx",
+    "divu %Ew,%Dx",
+    "divs %Ew,%Dx",
+    "negx.b %Eb",
+    "negx.w %Ew",
+    "negx.l %El",
+    "clr.b %Eb",
+    "clr.w %Ew",
+    "clr.l %El",
+    "neg.b %Eb",
+    "neg.w %Ew",
+    "neg.l %El",
+    "not.b %Eb",
+    "not.w %Ew",
+    "not.l %El",
+    "tst.b %Eb",
+    "tst.w %Ew",
+    "tst.l %El",
+    "tas %Eb",
+    "nbcd %Eb",
+    "st %Eb",
+    "sf %Eb",
+    "shi %Eb",
+    "sls %Eb",
+    "scc %Eb",
+    "scs %Eb",
+    "sne %Eb",
+    "seq %Eb",
+    "svc %Eb",
+    "svs %Eb",
+    "spl %Eb",
+    "smi %Eb",
+    "sge %Eb",
+    "slt %Eb",
+    "sgt %Eb",
+    "sle %Eb",
+    "asr.b %q9,%Dy",
+    "asr.b %Dx,%Dy",
+    "asr.w %q9,%Dy",
+    "asr.w %Dx,%Dy",
+    "asr.l %q9,%Dy",
+    "asr.l %Dx,%Dy",
+    "asr.w %Ew",
+    "asl.b %q9,%Dy",
+    "asl.b %Dx,%Dy",
+    "asl.w %q9,%Dy",
+    "asl.w %Dx,%Dy",
+    "asl.l %q9,%Dy",
+    "asl.l %Dx,%Dy",
+    "asl.w %Ew",
+    "lsr.b %q9,%Dy",
+    "lsr.b %Dx,%Dy",
+    "lsr.w %q9,%Dy",
+    "lsr.w %Dx,%Dy",
+    "lsr.l %q9,%Dy",
+    "lsr.l %Dx,%Dy",
+    "lsr.w %Ew",
+    "lsl.b %q9,%Dy",
+    "lsl.b %Dx,%Dy",
+    "lsl.w %q9,%Dy",
+    "lsl.w %Dx,%Dy",
+    "lsl.l %q9,%Dy",
+    "lsl.l %Dx,%Dy",
+    "lsl.w %Ew",
+    "roxr.b %q9,%Dy",
+    "roxr.b %Dx,%Dy",
+    "roxr.w %q9,%Dy",
+    "roxr.w %Dx,%Dy",
+    "roxr.l %q9,%Dy",
+    "roxr.l %Dx,%Dy",
+    "roxr.w %Ew",
+    "roxl.b %q9,%Dy",
+    "roxl.b %Dx,%Dy",
+    "roxl.w %q9,%Dy",
+    "roxl.w %Dx,%Dy",
+    "roxl.l %q9,%Dy",
+    "roxl.l %Dx,%Dy",
+    "roxl.w %Ew",
+    "ror.b %q9,%Dy",
+    "ror.b %Dx,%Dy",
+    "ror.w %q9,%Dy",
+    "ror.w %Dx,%Dy",
+    "ror.l %q9,%Dy",
+    "ror.l %Dx,%Dy",
+    "ror.w %Ew",
+    "rol.b %q9,%Dy",
+    "rol.b %Dx,%Dy",
+    "rol.w %q9,%Dy",
+    "rol.w %Dx,%Dy",
+    "rol.l %q9,%Dy",
+    "rol.l %Dx,%Dy",
+    "rol.w %Ew",
+    "btst %Dx,%Eb",
+    "btst %Ib,%Eb",
+    "bchg %Dx,%Eb",
+    "bchg %Ib,%Eb",
+    "bclr %Dx,%Eb",
+    "bclr %Ib,%Eb",
+    "bset %Dx,%Eb",
+    "bset %Ib,%Eb",
+    "movep.w %Py,%Dx",
+    "movep.l %Py,%Dx",
+    "movep.w %Dx,%Py",
+    "movep.l %Dx,%Py",
+    "dbt %Dy,%Jw",
+    "bra.s %Jb",
+    "bra %Jw",
+    "dbf %Dy,%Jw",
+    "bsr.s %Jb",
+    "bsr %Jw",
+    "dbhi %Dy,%Jw",
+    "bhi.s %Jb",
+    "bhi %Jw",
+    "dbls %Dy,%Jw",
+    "bls.s %Jb",
+    "bls %Jw",
+    "dbcc %Dy,%Jw",
+    "bcc.s %Jb",
+    "bcc %Jw",
+    "dbcs %Dy,%Jw",
+    "bcs.s %Jb",
+    "bcs %Jw",
+    "dbne %Dy,%Jw",
+    "bne.s %Jb",
+    "bne %Jw",
+    "dbeq %Dy,%Jw",
+    "beq.s %Jb",
+    "beq %Jw",
+    "dbvc %Dy,%Jw",
+    "bvc.s %Jb",
+    "bvc %Jw",
+    "dbvs %Dy,%Jw",
+    "bvs.s %Jb",
+    "bvs %Jw",
+    "dbpl %Dy,%Jw",
+    "bpl.s %Jb",
+    "bpl %Jw",
+    "dbmi %Dy,%Jw",
+    "bmi.s %Jb",
+    "bmi %Jw",
+    "dbge %Dy,%Jw",
+    "bge.s %Jb",
+    "bge %Jw",
+    "dblt %Dy,%Jw",
+    "blt.s %Jb",
+    "blt %Jw",
+    "dbgt %Dy,%Jw",
+    "bgt.s %Jb",
+    "bgt %Jw",
+    "dble %Dy,%Jw",
+    "ble.s %Jb",
+    "ble %Jw",
+    "jmp %El",
+    "jsr %El",
+    "lea %El,%Ax",
+    "pea %El",
+    "rts",
+    "rtr",
+    "rte",
+    "link %Ay,%Iw",
+    "unlk %Ay",
+    "movem.w %Km%Ln,%Ew",
+    "movem.w %Km%Lr,%Ew",
+    "movem.w %Km%Ew,%Ln",
+    "movem.l %Km%Ln,%El",
+    "movem.l %Km%Lr,%El",
+    "movem.l %Km%El,%Ln",
+    "swap %Dy",
+    "ext.w %Dy",
+    "ext.l %Dy",
+    "exg %Dx,%Dy",
+    "exg %Ax,%Ay",
+    "exg %Dx,%Ay",
+    "nop",
+    "reset",
+    "stop %Iw",
+    "trapv",
+    "trap %Tv",
+    "move %Ay,USP",
+    "move USP,%Ay",
+    "move %Ew,CCR",
+    "move %Ew,SR",
+    "chk %Ew,%Dx",
+    "move SR,%Ew",
+};
+
+const uint16_t cpuHandlerFormats[1526] = {
+    0,
+    0,     // _MOVE_b_Dn_Dn
+    0,     // _MOVE_b_Dn_AI
+    0,     // _MOVE_b_Dn_PI
+    0,     // _MOVE_b_Dn_PD
+    0,     // _MOVE_b_Dn_DI
+    0,     // _MOVE_b_Dn_IX
+    0,     // _MOVE_b_Dn_AW
+    0,     // _MOVE_b_Dn_AL
+    0,     // _MOVE_b_AI_Dn
+    0,     // _MOVE_b_AI_AI
+    0,     // _MOVE_b_AI_PI
+    0,     // _MOVE_b_AI_PD
+    0,     // _MOVE_b_AI_DI
+    0,     // _MOVE_b_AI_IX
+    0,     // _MOVE_b_AI_AW
+    0,     // _MOVE_b_AI_AL
+    0,     // _MOVE_b_PI_Dn
+    0,     // _MOVE_b_PI_AI
+    0,     // _MOVE_b_PI_PI
+    0,     // _MOVE_b_PI_PD
+    0,     // _MOVE_b_PI_DI
+    0,     // _MOVE_b_PI_IX
+    0,     // _MOVE_b_PI_AW
+    0,     // _MOVE_b_PI_AL
+    0,     // _MOVE_b_PD_Dn
+    0,     // _MOVE_b_PD_AI
+    0,     // _MOVE_b_PD_PI
+    0,     // _MOVE_b_PD_PD
+    0,     // _MOVE_b_PD_DI
+    0,     // _MOVE_b_PD_IX
+    0,     // _MOVE_b_PD_AW
+    0,     // _MOVE_b_PD_AL
+    0,     // _MOVE_b_DI_Dn
+    0,     // _MOVE_b_DI_AI
+    0,     // _MOVE_b_DI_PI
+    0,     // _MOVE_b_DI_PD
+    0,     // _MOVE_b_DI_DI
+    0,     // _MOVE_b_DI_IX
+    0,     // _MOVE_b_DI_AW
+    0,     // _MOVE_b_DI_AL
+    0,     // _MOVE_b_IX_Dn
+    0,     // _MOVE_b_IX_AI
+    0,     // _MOVE_b_IX_PI
+    0,     // _MOVE_b_IX_PD
+    0,     // _MOVE_b_IX_DI
+    0,     // _MOVE_b_IX_IX
+    0,     // _MOVE_b_IX_AW
+    0,     // _MOVE_b_IX_AL
+    0,     // _MOVE_b_AW_Dn
+    0,     // _MOVE_b_AW_AI
+    0,     // _MOVE_b_AW_PI
+    0,     // _MOVE_b_AW_PD
+    0,     // _MOVE_b_AW_DI
+    0,     // _MOVE_b_AW_IX
+    0,     // _MOVE_b_AW_AW
+    0,     // _MOVE_b_AW_AL
+    0,     // _MOVE_b_AL_Dn
+    0,     // _MOVE_b_AL_AI
+    0,     // _MOVE_b_AL_PI
+    0,     // _MOVE_b_AL_PD
+    0,     // _MOVE_b_AL_DI
+    0,     // _MOVE_b_AL_IX
+    0,     // _MOVE_b_AL_AW
+    0,     // _MOVE_b_AL_AL
+    0,     // _MOVE_b_PCDI_Dn
+    0,     // _MOVE_b_PCDI_AI
+    0,     // _MOVE_b_PCDI_PI
+    0,     // _MOVE_b_PCDI_PD
+    0,     // _MOVE_b_PCDI_DI
+    0,     // _MOVE_b_PCDI_IX
+    0,     // _MOVE_b_PCDI_AW
+    0,     // _MOVE_b_PCDI_AL
+    0,     // _MOVE_b_PCIX_Dn
+    0,     // _MOVE_b_PCIX_AI
+    0,     // _MOVE_b_PCIX_PI
+    0,     // _MOVE_b_PCIX_PD
+    0,     // _MOVE_b_PCIX_DI
+    0,     // _MOVE_b_PCIX_IX
+    0,     // _MOVE_b_PCIX_AW
+    0,     // _MOVE_b_PCIX_AL
+    0,     // _MOVE_b_IMM_Dn
+    0,     // _MOVE_b_IMM_AI
+    0,     // _MOVE_b_IMM_PI
+    0,     // _MOVE_b_IMM_PD
+    0,     // _MOVE_b_IMM_DI
+    0,     // _MOVE_b_IMM_IX
+    0,     // _MOVE_b_IMM_AW
+    0,     // _MOVE_b_IMM_AL
+    1,     // _MOVE_l_Dn_Dn
+    1,     // _MOVE_l_Dn_AI
+    1,     // _MOVE_l_Dn_PI
+    1,     // _MOVE_l_Dn_PD
+    1,     // _MOVE_l_Dn_DI
+    1,     // _MOVE_l_Dn_IX
+    1,     // _MOVE_l_Dn_AW
+    1,     // _MOVE_l_Dn_AL
+    2,     // _MOVEA_l_Dn
+    1,     // _MOVE_l_An_Dn
+    1,     // _MOVE_l_An_AI
+    1,     // _MOVE_l_An_PI
+    1,     // _MOVE_l_An_PD
+    1,     // _MOVE_l_An_DI
+    1,     // _MOVE_l_An_IX
+    1,     // _MOVE_l_An_AW
+    1,     // _MOVE_l_An_AL
+    2,     // _MOVEA_l_An
+    1,     // _MOVE_l_AI_Dn
+    1,     // _MOVE_l_AI_AI
+    1,     // _MOVE_l_AI_PI
+    1,     // _MOVE_l_AI_PD
+    1,     // _MOVE_l_AI_DI
+    1,     // _MOVE_l_AI_IX
+    1,     // _MOVE_l_AI_AW
+    1,     // _MOVE_l_AI_AL
+    2,     // _MOVEA_l_AI
+    1,     // _MOVE_l_PI_Dn
+    1,     // _MOVE_l_PI_AI
+    1,     // _MOVE_l_PI_PI
+    1,     // _MOVE_l_PI_PD
+    1,     // _MOVE_l_PI_DI
+    1,     // _MOVE_l_PI_IX
+    1,     // _MOVE_l_PI_AW
+    1,     // _MOVE_l_PI_AL
+    2,     // _MOVEA_l_PI
+    1,     // _MOVE_l_PD_Dn
+    1,     // _MOVE_l_PD_AI
+    1,     // _MOVE_l_PD_PI
+    1,     // _MOVE_l_PD_PD
+    1,     // _MOVE_l_PD_DI
+    1,     // _MOVE_l_PD_IX
+    1,     // _MOVE_l_PD_AW
+    1,     // _MOVE_l_PD_AL
+    2,     // _MOVEA_l_PD
+    1,     // _MOVE_l_DI_Dn
+    1,     // _MOVE_l_DI_AI
+    1,     // _MOVE_l_DI_PI
+    1,     // _MOVE_l_DI_PD
+    1,     // _MOVE_l_DI_DI
+    1,     // _MOVE_l_DI_IX
+    1,     // _MOVE_l_DI_AW
+    1,     // _MOVE_l_DI_AL
+    2,     // _MOVEA_l_DI
+    1,     // _MOVE_l_IX_Dn
+    1,     // _MOVE_l_IX_AI
+    1,     // _MOVE_l_IX_PI
+    1,     // _MOVE_l_IX_PD
+    1,     // _MOVE_l_IX_DI
+    1,     // _MOVE_l_IX_IX
+    1,     // _MOVE_l_IX_AW
+    1,     // _MOVE_l_IX_AL
+    2,     // _MOVEA_l_IX
+    1,     // _MOVE_l_AW_Dn
+    1,     // _MOVE_l_AW_AI
+    1,     // _MOVE_l_AW_PI
+    1,     // _MOVE_l_AW_PD
+    1,     // _MOVE_l_AW_DI
+    1,     // _MOVE_l_AW_IX
+    1,     // _MOVE_l_AW_AW
+    1,     // _MOVE_l_AW_AL
+    2,     // _MOVEA_l_AW
+    1,     // _MOVE_l_AL_Dn
+    1,     // _MOVE_l_AL_AI
+    1,     // _MOVE_l_AL_PI
+    1,     // _MOVE_l_AL_PD
+    1,     // _MOVE_l_AL_DI
+    1,     // _MOVE_l_AL_IX
+    1,     // _MOVE_l_AL_AW
+    1,     // _MOVE_l_AL_AL
+    2,     // _MOVEA_l_AL
+    1,     // _MOVE_l_PCDI_Dn
+    1,     // _MOVE_l_PCDI_AI
+    1,     // _MOVE_l_PCDI_PI
+    1,     // _MOVE_l_PCDI_PD
+    1,     // _MOVE_l_PCDI_DI
+    1,     // _MOVE_l_PCDI_IX
+    1,     // _MOVE_l_PCDI_AW
+    1,     // _MOVE_l_PCDI_AL
+    2,     // _MOVEA_l_PCDI
+    1,     // _MOVE_l_PCIX_Dn
+    1,     // _MOVE_l_PCIX_AI
+    1,     // _MOVE_l_PCIX_PI
+    1,     // _MOVE_l_PCIX_PD
+    1,     // _MOVE_l_PCIX_DI
+    1,     // _MOVE_l_PCIX_IX
+    1,     // _MOVE_l_PCIX_AW
+    1,     // _MOVE_l_PCIX_AL
+    2,     // _MOVEA_l_PCIX
+    1,     // _MOVE_l_IMM_Dn
+    1,     // _MOVE_l_IMM_AI
+    1,     // _MOVE_l_IMM_PI
+    1,     // _MOVE_l_IMM_PD
+    1,     // _MOVE_l_IMM_DI
+    1,     // _MOVE_l_IMM_IX
+    1,     // _MOVE_l_IMM_AW
+    1,     // _MOVE_l_IMM_AL
+    2,     // _MOVEA_l_IMM
+    3,     // _MOVE_w_Dn_Dn
+    3,     // _MOVE_w_Dn_AI
+    3,     // _MOVE_w_Dn_PI
+    3,     // _MOVE_w_Dn_PD
+    3,     // _MOVE_w_Dn_DI
+    3,     // _MOVE_w_Dn_IX
+    3,     // _MOVE_w_Dn_AW
+    3,     // _MOVE_w_Dn_AL
+    4,     // _MOVEA_w_Dn
+    3,     // _MOVE_w_An_Dn
+    3,     // _MOVE_w_An_AI
+    3,     // _MOVE_w_An_PI
+    3,     // _MOVE_w_An_PD
+    3,     // _MOVE_w_An_DI
+    3,     // _MOVE_w_An_IX
+    3,     // _MOVE_w_An_AW
+    3,     // _MOVE_w_An_AL
+    4,     // _MOVEA_w_An
+    3,     // _MOVE_w_AI_Dn
+    3,     // _MOVE_w_AI_AI
+    3,     // _MOVE_w_AI_PI
+    3,     // _MOVE_w_AI_PD
+    3,     // _MOVE_w_AI_DI
+    3,     // _MOVE_w_AI_IX
+    3,     // _MOVE_w_AI_AW
+    3,     // _MOVE_w_AI_AL
+    4,     // _MOVEA_w_AI
+    3,     // _MOVE_w_PI_Dn
+    3,     // _MOVE_w_PI_AI
+    3,     // _MOVE_w_PI_PI
+    3,     // _MOVE_w_PI_PD
+    3,     // _MOVE_w_PI_DI
+    3,     // _MOVE_w_PI_IX
+    3,     // _MOVE_w_PI_AW
+    3,     // _MOVE_w_PI_AL
+    4,     // _MOVEA_w_PI
+    3,     // _MOVE_w_PD_Dn
+    3,     // _MOVE_w_PD_AI
+    3,     // _MOVE_w_PD_PI
+    3,     // _MOVE_w_PD_PD
+    3,     // _MOVE_w_PD_DI
+    3,     // _MOVE_w_PD_IX
+    3,     // _MOVE_w_PD_AW
+    3,     // _MOVE_w_PD_AL
+    4,     // _MOVEA_w_PD
+    3,     // _MOVE_w_DI_Dn
+    3,     // _MOVE_w_DI_AI
+    3,     // _MOVE_w_DI_PI
+    3,     // _MOVE_w_DI_PD
+    3,     // _MOVE_w_DI_DI
+    3,     // _MOVE_w_DI_IX
+    3,     // _MOVE_w_DI_AW
+    3,     // _MOVE_w_DI_AL
+    4,     // _MOVEA_w_DI
+    3,     // _MOVE_w_IX_Dn
+    3,     // _MOVE_w_IX_AI
+    3,     // _MOVE_w_IX_PI
+    3,     // _MOVE_w_IX_PD
+    3,     // _MOVE_w_IX_DI
+    3,     // _MOVE_w_IX_IX
+    3,     // _MOVE_w_IX_AW
+    3,     // _MOVE_w_IX_AL
+    4,     // _MOVEA_w_IX
+    3,     // _MOVE_w_AW_Dn
+    3,     // _MOVE_w_AW_AI
+    3,     // _MOVE_w_AW_PI
+    3,     // _MOVE_w_AW_PD
+    3,     // _MOVE_w_AW_DI
+    3,     // _MOVE_w_AW_IX
+    3,     // _MOVE_w_AW_AW
+    3,     // _MOVE_w_AW_AL
+    4,     // _MOVEA_w_AW
+    3,     // _MOVE_w_AL_Dn
+    3,     // _MOVE_w_AL_AI
+    3,     // _MOVE_w_AL_PI
+    3,     // _MOVE_w_AL_PD
+    3,     // _MOVE_w_AL_DI
+    3,     // _MOVE_w_AL_IX
+    3,     // _MOVE_w_AL_AW
+    3,     // _MOVE_w_AL_AL
+    4,     // _MOVEA_w_AL
+    3,     // _MOVE_w_PCDI_Dn
+    3,     // _MOVE_w_PCDI_AI
+    3,     // _MOVE_w_PCDI_PI
+    3,     // _MOVE_w_PCDI_PD
+    3,     // _MOVE_w_PCDI_DI
+    3,     // _MOVE_w_PCDI_IX
+    3,     // _MOVE_w_PCDI_AW
+    3,     // _MOVE_w_PCDI_AL
+    4,     // _MOVEA_w_PCDI
+    3,     // _MOVE_w_PCIX_Dn
+    3,     // _MOVE_w_PCIX_AI
+    3,     // _MOVE_w_PCIX_PI
+    3,     // _MOVE_w_PCIX_PD
+    3,     // _MOVE_w_PCIX_DI
+    3,     // _MOVE_w_PCIX_IX
+    3,     // _MOVE_w_PCIX_AW
+    3,     // _MOVE_w_PCIX_AL
+    4,     // _MOVEA_w_PCIX
+    3,     // _MOVE_w_IMM_Dn
+    3,     // _MOVE_w_IMM_AI
+    3,     // _MOVE_w_IMM_PI
+    3,     // _MOVE_w_IMM_PD
+    3,     // _MOVE_w_IMM_DI
+    3,     // _MOVE_w_IMM_IX
+    3,     // _MOVE_w_IMM_AW
+    3,     // _MOVE_w_IMM_AL
+    4,     // _MOVEA_w_IMM
+    5,     // _MOVEQ
+    6,     // _ADD_b_Dn_Dn
+    6,     // _ADD_b_AI_Dn
+    6,     // _ADD_b_PI_Dn
+    6,     // _ADD_b_PD_Dn
+    6,     // _ADD_b_DI_Dn
+    6,     // _ADD_b_IX_Dn
+    6,     // _ADD_b_AW_Dn
+    6,     // _ADD_b_AL_Dn
+    6,     // _ADD_b_PCDI_Dn
+    6,     // _ADD_b_PCIX_Dn
+    6,     // _ADD_b_IMM_Dn
+    7,     // _ADD_b_Dn_AI
+    7,     // _ADD_b_Dn_PI
+    7,     // _ADD_b_Dn_PD
+    7,     // _ADD_b_Dn_DI
+    7,     // _ADD_b_Dn_IX
+    7,     // _ADD_b_Dn_AW
+    7,     // _ADD_b_Dn_AL
+    8,     // _ADD_w_Dn_Dn
+    8,     // _ADD_w_An_Dn
+    8,     // _ADD_w_AI_Dn
+    8,     // _ADD_w_PI_Dn
+    8,     // _ADD_w_PD_Dn
+    8,     // _ADD_w_DI_Dn
+    8,     // _ADD_w_IX_Dn
+    8,     // _ADD_w_AW_Dn
+    8,     // _ADD_w_AL_Dn
+    8,     // _ADD_w_PCDI_Dn
+    8,     // _ADD_w_PCIX_Dn
+    8,     // _ADD_w_IMM_Dn
+    9,     // _ADD_w_Dn_AI
+    9,     // _ADD_w_Dn_PI
+    9,     // _ADD_w_Dn_PD
+    9,     // _ADD_w_Dn_DI
+    9,     // _ADD_w_Dn_IX
+    9,     // _ADD_w_Dn_AW
+    9,     // _ADD_w_Dn_AL
+    10,    // _ADD_l_Dn_Dn
+    10,    // _ADD_l_An_Dn
+    10,    // _ADD_l_AI_Dn
+    10,    // _ADD_l_PI_Dn
+    10,    // _ADD_l_PD_Dn
+    10,    // _ADD_l_DI_Dn
+    10,    // _ADD_l_IX_Dn
+    10,    // _ADD_l_AW_Dn
+    10,    // _ADD_l_AL_Dn
+    10,    // _ADD_l_PCDI_Dn
+    10,    // _ADD_l_PCIX_Dn
+    10,    // _ADD_l_IMM_Dn
+    11,    // _ADD_l_Dn_AI
+    11,    // _ADD_l_Dn_PI
+    11,    // _ADD_l_Dn_PD
+    11,    // _ADD_l_Dn_DI
+    11,    // _ADD_l_Dn_IX
+    11,    // _ADD_l_Dn_AW
+    11,    // _ADD_l_Dn_AL
+    12,    // _ADDA_w_Dn
+    12,    // _ADDA_w_An
+    12,    // _ADDA_w_AI
+    12,    // _ADDA_w_PI
+    12,    // _ADDA_w_PD
+    12,    // _ADDA_w_DI
+    12,    // _ADDA_w_IX
+    12,    // _ADDA_w_AW
+    12,    // _ADDA_w_AL
+    12,    // _ADDA_w_PCDI
+    12,    // _ADDA_w_PCIX
+    12,    // _ADDA_w_IMM
+    13,    // _ADDA_l_Dn
+    13,    // _ADDA_l_An
+    13,    // _ADDA_l_AI
+    13,    // _ADDA_l_PI
+    13,    // _ADDA_l_PD
+    13,    // _ADDA_l_DI
+    13,    // _ADDA_l_IX
+    13,    // _ADDA_l_AW
+    13,    // _ADDA_l_AL
+    13,    // _ADDA_l_PCDI
+    13,    // _ADDA_l_PCIX
+    13,    // _ADDA_l_IMM
+    14,    // _SUB_b_Dn_Dn
+    14,    // _SUB_b_AI_Dn
+    14,    // _SUB_b_PI_Dn
+    14,    // _SUB_b_PD_Dn
+    14,    // _SUB_b_DI_Dn
+    14,    // _SUB_b_IX_Dn
+    14,    // _SUB_b_AW_Dn
+    14,    // _SUB_b_AL_Dn
+    14,    // _SUB_b_PCDI_Dn
+    14,    // _SUB_b_PCIX_Dn
+    14,    // _SUB_b_IMM_Dn
+    15,    // _SUB_b_Dn_AI
+    15,    // _SUB_b_Dn_PI
+    15,    // _SUB_b_Dn_PD
+    15,    // _SUB_b_Dn_DI
+    15,    // _SUB_b_Dn_IX
+    15,    // _SUB_b_Dn_AW
+    15,    // _SUB_b_Dn_AL
+    16,    // _SUB_w_Dn_Dn
+    16,    // _SUB_w_An_Dn
+    16,    // _SUB_w_AI_Dn
+    16,    // _SUB_w_PI_Dn
+    16,    // _SUB_w_PD_Dn
+    16,    // _SUB_w_DI_Dn
+    16,    // _SUB_w_IX_Dn
+    16,    // _SUB_w_AW_Dn
+    16,    // _SUB_w_AL_Dn
+    16,    // _SUB_w_PCDI_Dn
+    16,    // _SUB_w_PCIX_Dn
+    16,    // _SUB_w_IMM_Dn
+    17,    // _SUB_w_Dn_AI
+    17,    // _SUB_w_Dn_PI
+    17,    // _SUB_w_Dn_PD
+    17,    // _SUB_w_Dn_DI
+    17,    // _SUB_w_Dn_IX
+    17,    // _SUB_w_Dn_AW
+    17,    // _SUB_w_Dn_AL
+    18,    // _SUB_l_Dn_Dn
+    18,    // _SUB_l_An_Dn
+    18,    // _SUB_l_AI_Dn
+    18,    // _SUB_l_PI_Dn
+    18,    // _SUB_l_PD_Dn
+    18,    // _SUB_l_DI_Dn
+    18,    // _SUB_l_IX_Dn
+    18,    // _SUB_l_AW_Dn
+    18,    // _SUB_l_AL_Dn
+    18,    // _SUB_l_PCDI_Dn
+    18,    // _SUB_l_PCIX_Dn
+    18,    // _SUB_l_IMM_Dn
+    19,    // _SUB_l_Dn_AI
+    19,    // _SUB_l_Dn_PI
+    19,    // _SUB_l_Dn_PD
+    19,    // _SUB_l_Dn_DI
+    19,    // _SUB_l_Dn_IX
+    19,    // _SUB_l_Dn_AW
+    19,    // _SUB_l_Dn_AL
+    20,    // _SUBA_w_Dn
+    20,    // _SUBA_w_An
+    20,    // _SUBA_w_AI
+    20,    // _SUBA_w_PI
+    20,    // _SUBA_w_PD
+    20,    // _SUBA_w_DI
+    20,    // _SUBA_w_IX
+    20,    // _SUBA_w_AW
+    20,    // _SUBA_w_AL
+    20,    // _SUBA_w_PCDI
+    20,    // _SUBA_w_PCIX
+    20,    // _SUBA_w_IMM
+    21,    // _SUBA_l_Dn
+    21,    // _SUBA_l_An
+    21,    // _SUBA_l_AI
+    21,    // _SUBA_l_PI
+    21,    // _SUBA_l_PD
+    21,    // _SUBA_l_DI
+    21,    // _SUBA_l_IX
+    21,    // _SUBA_l_AW
+    21,    // _SUBA_l_AL
+    21,    // _SUBA_l_PCDI
+    21,    // _SUBA_l_PCIX
+    21,    // _SUBA_l_IMM
+    22,    // _CMP_b_Dn_Dn
+    22,    // _CMP_b_AI_Dn
+    22,    // _CMP_b_PI_Dn
+    22,    // _CMP_b_PD_Dn
+    22,    // _CMP_b_DI_Dn
+    22,    // _CMP_b_IX_Dn
+    22,    // _CMP_b_AW_Dn
+    22,    // _CMP_b_AL_Dn
+    22,    // _CMP_b_PCDI_Dn
+    22,    // _CMP_b_PCIX_Dn
+    22,    // _CMP_b_IMM_Dn
+    23,    // _CMP_w_Dn_Dn
+    23,    // _CMP_w_An_Dn
+    23,    // _CMP_w_AI_Dn
+    23,    // _CMP_w_PI_Dn
+    23,    // _CMP_w_PD_Dn
+    23,    // _CMP_w_DI_Dn
+    23,    // _CMP_w_IX_Dn
+    23,    // _CMP_w_AW_Dn
+    23,    // _CMP_w_AL_Dn
+    23,    // _CMP_w_PCDI_Dn
+    23,    // _CMP_w_PCIX_Dn
+    23,    // _CMP_w_IMM_Dn
+    24,    // _CMP_l_Dn_Dn
+    24,    // _CMP_l_An_Dn
+    24,    // _CMP_l_AI_Dn
+    24,    // _CMP_l_PI_Dn
+    24,    // _CMP_l_PD_Dn
+    24,    // _CMP_l_DI_Dn
+    24,    // _CMP_l_IX_Dn
+    24,    // _CMP_l_AW_Dn
+    24,    // _CMP_l_AL_Dn
+    24,    // _CMP_l_PCDI_Dn
+    24,    // _CMP_l_PCIX_Dn
+    24,    // _CMP_l_IMM_Dn
+    25,    // _CMPA_w_Dn
+    25,    // _CMPA_w_An
+    25,    // _CMPA_w_AI
+    25,    // _CMPA_w_PI
+    25,    // _CMPA_w_PD
+    25,    // _CMPA_w_DI
+    25,    // _CMPA_w_IX
+    25,    // _CMPA_w_AW
+    25,    // _CMPA_w_AL
+    25,    // _CMPA_w_PCDI
+    25,    // _CMPA_w_PCIX
+    25,    // _CMPA_w_IMM
+    26,    // _CMPA_l_Dn
+    26,    // _CMPA_l_An
+    26,    // _CMPA_l_AI
+    26,    // _CMPA_l_PI
+    26,    // _CMPA_l_PD
+    26,    // _CMPA_l_DI
+    26,    // _CMPA_l_IX
+    26,    // _CMPA_l_AW
+    26,    // _CMPA_l_AL
+    26,    // _CMPA_l_PCDI
+    26,    // _CMPA_l_PCIX
+    26,    // _CMPA_l_IMM
+    27,    // _AND_b_Dn_Dn
+    27,    // _AND_b_AI_Dn
+    27,    // _AND_b_PI_Dn
+    27,    // _AND_b_PD_Dn
+    27,    // _AND_b_DI_Dn
+    27,    // _AND_b_IX_Dn
+    27,    // _AND_b_AW_Dn
+    27,    // _AND_b_AL_Dn
+    27,    // _AND_b_PCDI_Dn
+    27,    // _AND_b_PCIX_Dn
+    27,    // _AND_b_IMM_Dn
+    28,    // _AND_b_Dn_AI
+    28,    // _AND_b_Dn_PI
+    28,    // _AND_b_Dn_PD
+    28,    // _AND_b_Dn_DI
+    28,    // _AND_b_Dn_IX
+    28,    // _AND_b_Dn_AW
+    28,    // _AND_b_Dn_AL
+    29,    // _AND_w_Dn_Dn
+    29,    // _AND_w_AI_Dn
+    29,    // _AND_w_PI_Dn
+    29,    // _AND_w_PD_Dn
+    29,    // _AND_w_DI_Dn
+    29,    // _AND_w_IX_Dn
+    29,    // _AND_w_AW_Dn
+    29,    // _AND_w_AL_Dn
+    29,    // _AND_w_PCDI_Dn
+    29,    // _AND_w_PCIX_Dn
+    29,    // _AND_w_IMM_Dn
+    30,    // _AND_w_Dn_AI
+    30,    // _AND_w_Dn_PI
+    30,    // _AND_w_Dn_PD
+    30,    // _AND_w_Dn_DI
+    30,    // _AND_w_Dn_IX
+    30,    // _AND_w_Dn_AW
+    30,    // _AND_w_Dn_AL
+    31,    // _AND_l_Dn_Dn
+    31,    // _AND_l_AI_Dn
+    31,    // _AND_l_PI_Dn
+    31,    // _AND_l_PD_Dn
+    31,    // _AND_l_DI_Dn
+    31,    // _AND_l_IX_Dn
+    31,    // _AND_l_AW_Dn
+    31,    // _AND_l_AL_Dn
+    31,    // _AND_l_PCDI_Dn
+    31,    // _AND_l_PCIX_Dn
+    31,    // _AND_l_IMM_Dn
+    32,    // _AND_l_Dn_AI
+    32,    // _AND_l_Dn_PI
+    32,    // _AND_l_Dn_PD
+    32,    // _AND_l_Dn_DI
+    32,    // _AND_l_Dn_IX
+    32,    // _AND_l_Dn_AW
+    32,    // _AND_l_Dn_AL
+    33,    // _OR_b_Dn_Dn
+    33,    // _OR_b_AI_Dn
+    33,    // _OR_b_PI_Dn
+    33,    // _OR_b_PD_Dn
+    33,    // _OR_b_DI_Dn
+    33,    // _OR_b_IX_Dn
+    33,    // _OR_b_AW_Dn
+    33,    // _OR_b_AL_Dn
+    33,    // _OR_b_PCDI_Dn
+    33,    // _OR_b_PCIX_Dn
+    33,    // _OR_b_IMM_Dn
+    34,    // _OR_b_Dn_AI
+    34,    // _OR_b_Dn_PI
+    34,    // _OR_b_Dn_PD
+    34,    // _OR_b_Dn_DI
+    34,    // _OR_b_Dn_IX
+    34,    // _OR_b_Dn_AW
+    34,    // _OR_b_Dn_AL
+    35,    // _OR_w_Dn_Dn
+    35,    // _OR_w_AI_Dn
+    35,    // _OR_w_PI_Dn
+    35,    // _OR_w_PD_Dn
+    35,    // _OR_w_DI_Dn
+    35,    // _OR_w_IX_Dn
+    35,    // _OR_w_AW_Dn
+    35,    // _OR_w_AL_Dn
+    35,    // _OR_w_PCDI_Dn
+    35,    // _OR_w_PCIX_Dn
+    35,    // _OR_w_IMM_Dn
+    36,    // _OR_w_Dn_AI
+    36,    // _OR_w_Dn_PI
+    36,    // _OR_w_Dn_PD
+    36,    // _OR_w_Dn_DI
+    36,    // _OR_w_Dn_IX
+    36,    // _OR_w_Dn_AW
+    36,    // _OR_w_Dn_AL
+    37,    // _OR_l_Dn_Dn
+    37,    // _OR_l_AI_Dn
+    37,    // _OR_l_PI_Dn
+    37,    // _OR_l_PD_Dn
+    37,    // _OR_l_DI_Dn
+    37,    // _OR_l_IX_Dn
+    37,    // _OR_l_AW_Dn
+    37,    // _OR_l_AL_Dn
+    37,    // _OR_l_PCDI_Dn
+    37,    // _OR_l_PCIX_Dn
+    37,    // _OR_l_IMM_Dn
+    38,    // _OR_l_Dn_AI
+    38,    // _OR_l_Dn_PI
+    38,    // _OR_l_Dn_PD
+    38,    // _OR_l_Dn_DI
+    38,    // _OR_l_Dn_IX
+    38,    // _OR_l_Dn_AW
+    38,    // _OR_l_Dn_AL
+    39,    // _EOR_b_Dn_Dn
+    39,    // _EOR_b_Dn_AI
+    39,    // _EOR_b_Dn_PI
+    39,    // _EOR_b_Dn_PD
+    39,    // _EOR_b_Dn_DI
+    39,    // _EOR_b_Dn_IX
+    39,    // _EOR_b_Dn_AW
+    39,    // _EOR_b_Dn_AL
+    40,    // _EOR_w_Dn_Dn
+    40,    // _EOR_w_Dn_AI
+    40,    // _EOR_w_Dn_PI
+    40,    // _EOR_w_Dn_PD
+    40,    // _EOR_w_Dn_DI
+    40,    // _EOR_w_Dn_IX
+    40,    // _EOR_w_Dn_AW
+    40,    // _EOR_w_Dn_AL
+    41,    // _EOR_l_Dn_Dn
+    41,    // _EOR_l_Dn_AI
+    41,    // _EOR_l_Dn_PI
+    41,    // _EOR_l_Dn_PD
+    41,    // _EOR_l_Dn_DI
+    41,    // _EOR_l_Dn_IX
+    41,    // _EOR_l_Dn_AW
+    41,    // _EOR_l_Dn_AL
+    42,    // _ORI_b_Dn
+    42,    // _ORI_b_AI
+    42,    // _ORI_b_PI
+    42,    // _ORI_b_PD
+    42,    // _ORI_b_DI
+    42,    // _ORI_b_IX
+    42,    // _ORI_b_AW
+    42,    // _ORI_b_AL
+    43,    // _ORI_w_Dn
+    43,    // _ORI_w_AI
+    43,    // _ORI_w_PI
+    43,    // _ORI_w_PD
+    43,    // _ORI_w_DI
+    43,    // _ORI_w_IX
+    43,    // _ORI_w_AW
+    43,    // _ORI_w_AL
+    44,    // _ORI_l_Dn
+    44,    // _ORI_l_AI
+    44,    // _ORI_l_PI
+    44,    // _ORI_l_PD
+    44,    // _ORI_l_DI
+    44,    // _ORI_l_IX
+    44,    // _ORI_l_AW
+    44,    // _ORI_l_AL
+    45,    // _ANDI_b_Dn
+    45,    // _ANDI_b_AI
+    45,    // _ANDI_b_PI
+    45,    // _ANDI_b_PD
+    45,    // _ANDI_b_DI
+    45,    // _ANDI_b_IX
+    45,    // _ANDI_b_AW
+    45,    // _ANDI_b_AL
+    46,    // _ANDI_w_Dn
+    46,    // _ANDI_w_AI
+    46,    // _ANDI_w_PI
+    46,    // _ANDI_w_PD
+    46,    // _ANDI_w_DI
+    46,    // _ANDI_w_IX
+    46,    // _ANDI_w_AW
+    46,    // _ANDI_w_AL
+    47,    // _ANDI_l_Dn
+    47,    // _ANDI_l_AI
+    47,    // _ANDI_l_PI
+    47,    // _ANDI_l_PD
+    47,    // _ANDI_l_DI
+    47,    // _ANDI_l_IX
+    47,    // _ANDI_l_AW
+    47,    // _ANDI_l_AL
+    48,    // _SUBI_b_Dn
+    48,    // _SUBI_b_AI
+    48,    // _SUBI_b_PI
+    48,    // _SUBI_b_PD
+    48,    // _SUBI_b_DI
+    48,    // _SUBI_b_IX
+    48,    // _SUBI_b_AW
+    48,    // _SUBI_b_AL
+    49,    // _SUBI_w_Dn
+    49,    // _SUBI_w_AI
+    49,    // _SUBI_w_PI
+    49,    // _SUBI_w_PD
+    49,    // _SUBI_w_DI
+    49,    // _SUBI_w_IX
+    49,    // _SUBI_w_AW
+    49,    // _SUBI_w_AL
+    50,    // _SUBI_l_Dn
+    50,    // _SUBI_l_AI
+    50,    // _SUBI_l_PI
+    50,    // _SUBI_l_PD
+    50,    // _SUBI_l_DI
+    50,    // _SUBI_l_IX
+    50,    // _SUBI_l_AW
+    50,    // _SUBI_l_AL
+    51,    // _ADDI_b_Dn
+    51,    // _ADDI_b_AI
+    51,    // _ADDI_b_PI
+    51,    // _ADDI_b_PD
+    51,    // _ADDI_b_DI
+    51,    // _ADDI_b_IX
+    51,    // _ADDI_b_AW
+    51,    // _ADDI_b_AL
+    52,    // _ADDI_w_Dn
+    52,    // _ADDI_w_AI
+    52,    // _ADDI_w_PI
+    52,    // _ADDI_w_PD
+    52,    // _ADDI_w_DI
+    52,    // _ADDI_w_IX
+    52,    // _ADDI_w_AW
+    52,    // _ADDI_w_AL
+    53,    // _ADDI_l_Dn
+    53,    // _ADDI_l_AI
+    53,    // _ADDI_l_PI
+    53,    // _ADDI_l_PD
+    53,    // _ADDI_l_DI
+    53,    // _ADDI_l_IX
+    53,    // _ADDI_l_AW
+    53,    // _ADDI_l_AL
+    54,    // _EORI_b_Dn
+    54,    // _EORI_b_AI
+    54,    // _EORI_b_PI
+    54,    // _EORI_b_PD
+    54,    // _EORI_b_DI
+    54,    // _EORI_b_IX
+    54,    // _EORI_b_AW
+    54,    // _EORI_b_AL
+    55,    // _EORI_w_Dn
+    55,    // _EORI_w_AI
+    55,    // _EORI_w_PI
+    55,    // _EORI_w_PD
+    55,    // _EORI_w_DI
+    55,    // _EORI_w_IX
+    55,    // _EORI_w_AW
+    55,    // _EORI_w_AL
+    56,    // _EORI_l_Dn
+    56,    // _EORI_l_AI
+    56,    // _EORI_l_PI
+    56,    // _EORI_l_PD
+    56,    // _EORI_l_DI
+    56,    // _EORI_l_IX
+    56,    // _EORI_l_AW
+    56,    // _EORI_l_AL
+    57,    // _CMPI_b_Dn
+    57,    // _CMPI_b_AI
+    57,    // _CMPI_b_PI
+    57,    // _CMPI_b_PD
+    57,    // _CMPI_b_DI
+    57,    // _CMPI_b_IX
+    57,    // _CMPI_b_AW
+    57,    // _CMPI_b_AL
+    58,    // _CMPI_w_Dn
+    58,    // _CMPI_w_AI
+    58,    // _CMPI_w_PI
+    58,    // _CMPI_w_PD
+    58,    // _CMPI_w_DI
+    58,    // _CMPI_w_IX
+    58,    // _CMPI_w_AW
+    58,    // _CMPI_w_AL
+    59,    // _CMPI_l_Dn
+    59,    // _CMPI_l_AI
+    59,    // _CMPI_l_PI
+    59,    // _CMPI_l_PD
+    59,    // _CMPI_l_DI
+    59,    // _CMPI_l_IX
+    59,    // _CMPI_l_AW
+    59,    // _CMPI_l_AL
+    60,    // _ORItoCCR
+    61,    // _ORItoSR
+    62,    // _ANDItoCCR
+    63,    // _ANDItoSR
+    64,    // _EORItoCCR
+    65,    // _EORItoSR
+    66,    // _ADDQ_b_Dn
+    66,    // _ADDQ_b_AI
+    66,    // _ADDQ_b_PI
+    66,    // _ADDQ_b_PD
+    66,    // _ADDQ_b_DI
+    66,    // _ADDQ_b_IX
+    66,    // _ADDQ_b_AW
+    66,    // _ADDQ_b_AL
+    67,    // _ADDQ_w_Dn
+    67,    // _ADDQ_w_An
+    67,    // _ADDQ_w_AI
+    67,    // _ADDQ_w_PI
+    67,    // _ADDQ_w_PD
+    67,    // _ADDQ_w_DI
+    67,    // _ADDQ_w_IX
+    67,    // _ADDQ_w_AW
+    67,    // _ADDQ_w_AL
+    68,    // _ADDQ_l_Dn
+    68,    // _ADDQ_l_An
+    68,    // _ADDQ_l_AI
+    68,    // _ADDQ_l_PI
+    68,    // _ADDQ_l_PD
+    68,    // _ADDQ_l_DI
+    68,    // _ADDQ_l_IX
+    68,    // _ADDQ_l_AW
+    68,    // _ADDQ_l_AL
+    69,    // _SUBQ_b_Dn
+    69,    // _SUBQ_b_AI
+    69,    // _SUBQ_b_PI
+    69,    // _SUBQ_b_PD
+    69,    // _SUBQ_b_DI
+    69,    // _SUBQ_b_IX
+    69,    // _SUBQ_b_AW
+    69,    // _SUBQ_b_AL
+    70,    // _SUBQ_w_Dn
+    70,    // _SUBQ_w_An
+    70,    // _SUBQ_w_AI
+    70,    // _SUBQ_w_PI
+    70,    // _SUBQ_w_PD
+    70,    // _SUBQ_w_DI
+    70,    // _SUBQ_w_IX
+    70,    // _SUBQ_w_AW
+    70,    // _SUBQ_w_AL
+    71,    // _SUBQ_l_Dn
+    71,    // _SUBQ_l_An
+    71,    // _SUBQ_l_AI
+    71,    // _SUBQ_l_PI
+    71,    // _SUBQ_l_PD
+    71,    // _SUBQ_l_DI
+    71,    // _SUBQ_l_IX
+    71,    // _SUBQ_l_AW
+    71,    // _SUBQ_l_AL
+    72,    // _ADDX_b_Dn
+    73,    // _ADDX_b_PD
+    74,    // _ADDX_w_Dn
+    75,    // _ADDX_w_PD
+    76,    // _ADDX_l_Dn
+    77,    // _ADDX_l_PD
+    78,    // _SUBX_b_Dn
+    79,    // _SUBX_b_PD
+    80,    // _SUBX_w_Dn
+    81,    // _SUBX_w_PD
+    82,    // _SUBX_l_Dn
+    83,    // _SUBX_l_PD
+    84,    // _ABCD_Dn
+    85,    // _ABCD_PD
+    86,    // _SBCD_Dn
+    87,    // _SBCD_PD
+    88,    // _CMPM_b
+    89,    // _CMPM_w
+    90,    // _CMPM_l
+    91,    // _MULU_Dn
+    91,    // _MULU_AI
+    91,    // _MULU_PI
+    91,    // _MULU_PD
+    91,    // _MULU_DI
+    91,    // _MULU_IX
+    91,    // _MULU_AW
+    91,    // _MULU_AL
+    91,    // _MULU_PCDI
+    91,    // _MULU_PCIX
+    91,    // _MULU_IMM
+    92,    // _MULS_Dn
+    92,    // _MULS_AI
+    92,    // _MULS_PI
+    92,    // _MULS_PD
+    92,    // _MULS_DI
+    92,    // _MULS_IX
+    92,    // _MULS_AW
+    92,    // _MULS_AL
+    92,    // _MULS_PCDI
+    92,    // _MULS_PCIX
+    92,    // _MULS_IMM
+    93,    // _DIVU_Dn
+    93,    // _DIVU_AI
+    93,    // _DIVU_PI
+    93,    // _DIVU_PD
+    93,    // _DIVU_DI
+    93,    // _DIVU_IX
+    93,    // _DIVU_AW
+    93,    // _DIVU_AL
+    93,    // _DIVU_PCDI
+    93,    // _DIVU_PCIX
+    93,    // _DIVU_IMM
+    94,    // _DIVS_Dn
+    94,    // _DIVS_AI
+    94,    // _DIVS_PI
+    94,    // _DIVS_PD
+    94,    // _DIVS_DI
+    94,    // _DIVS_IX
+    94,    // _DIVS_AW
+    94,    // _DIVS_AL
+    94,    // _DIVS_PCDI
+    94,    // _DIVS_PCIX
+    94,    // _DIVS_IMM
+    95,    // _NEGX_b_Dn
+    95,    // _NEGX_b_AI
+    95,    // _NEGX_b_PI
+    95,    // _NEGX_b_PD
+    95,    // _NEGX_b_DI
+    95,    // _NEGX_b_IX
+    95,    // _NEGX_b_AW
+    95,    // _NEGX_b_AL
+    96,    // _NEGX_w_Dn
+    96,    // _NEGX_w_AI
+    96,    // _NEGX_w_PI
+    96,    // _NEGX_w_PD
+    96,    // _NEGX_w_DI
+    96,    // _NEGX_w_IX
+    96,    // _NEGX_w_AW
+    96,    // _NEGX_w_AL
+    97,    // _NEGX_l_Dn
+    97,    // _NEGX_l_AI
+    97,    // _NEGX_l_PI
+    97,    // _NEGX_l_PD
+    97,    // _NEGX_l_DI
+    97,    // _NEGX_l_IX
+    97,    // _NEGX_l_AW
+    97,    // _NEGX_l_AL
+    98,    // _CLR_b_Dn
+    98,    // _CLR_b_AI
+    98,    // _CLR_b_PI
+    98,    // _CLR_b_PD
+    98,    // _CLR_b_DI
+    98,    // _CLR_b_IX
+    98,    // _CLR_b_AW
+    98,    // _CLR_b_AL
+    99,    // _CLR_w_Dn
+    99,    // _CLR_w_AI
+    99,    // _CLR_w_PI
+    99,    // _CLR_w_PD
+    99,    // _CLR_w_DI
+    99,    // _CLR_w_IX
+    99,    // _CLR_w_AW
+    99,    // _CLR_w_AL
+    100,   // _CLR_l_Dn
+    100,   // _CLR_l_AI
+    100,   // _CLR_l_PI
+    100,   // _CLR_l_PD
+    100,   // _CLR_l_DI
+    100,   // _CLR_l_IX
+    100,   // _CLR_l_AW
+    100,   // _CLR_l_AL
+    101,   // _NEG_b_Dn
+    101,   // _NEG_b_AI
+    101,   // _NEG_b_PI
+    101,   // _NEG_b_PD
+    101,   // _NEG_b_DI
+    101,   // _NEG_b_IX
+    101,   // _NEG_b_AW
+    101,   // _NEG_b_AL
+    102,   // _NEG_w_Dn
+    102,   // _NEG_w_AI
+    102,   // _NEG_w_PI
+    102,   // _NEG_w_PD
+    102,   // _NEG_w_DI
+    102,   // _NEG_w_IX
+    102,   // _NEG_w_AW
+    102,   // _NEG_w_AL
+    103,   // _NEG_l_Dn
+    103,   // _NEG_l_AI
+    103,   // _NEG_l_PI
+    103,   // _NEG_l_PD
+    103,   // _NEG_l_DI
+    103,   // _NEG_l_IX
+    103,   // _NEG_l_AW
+    103,   // _NEG_l_AL
+    104,   // _NOT_b_Dn
+    104,   // _NOT_b_AI
+    104,   // _NOT_b_PI
+    104,   // _NOT_b_PD
+    104,   // _NOT_b_DI
+    104,   // _NOT_b_IX
+    104,   // _NOT_b_AW
+    104,   // _NOT_b_AL
+    105,   // _NOT_w_Dn
+    105,   // _NOT_w_AI
+    105,   // _NOT_w_PI
+    105,   // _NOT_w_PD
+    105,   // _NOT_w_DI
+    105,   // _NOT_w_IX
+    105,   // _NOT_w_AW
+    105,   // _NOT_w_AL
+    106,   // _NOT_l_Dn
+    106,   // _NOT_l_AI
+    106,   // _NOT_l_PI
+    106,   // _NOT_l_PD
+    106,   // _NOT_l_DI
+    106,   // _NOT_l_IX
+    106,   // _NOT_l_AW
+    106,   // _NOT_l_AL
+    107,   // _TST_b_Dn
+    107,   // _TST_b_AI
+    107,   // _TST_b_PI
+    107,   // _TST_b_PD
+    107,   // _TST_b_DI
+    107,   // _TST_b_IX
+    107,   // _TST_b_AW
+    107,   // _TST_b_AL
+    108,   // _TST_w_Dn
+    108,   // _TST_w_AI
+    108,   // _TST_w_PI
+    108,   // _TST_w_PD
+    108,   // _TST_w_DI
+    108,   // _TST_w_IX
+    108,   // _TST_w_AW
+    108,   // _TST_w_AL
+    109,   // _TST_l_Dn
+    109,   // _TST_l_AI
+    109,   // _TST_l_PI
+    109,   // _TST_l_PD
+    109,   // _TST_l_DI
+    109,   // _TST_l_IX
+    109,   // _TST_l_AW
+    109,   // _TST_l_AL
+    110,   // _TAS_Dn
+    111,   // _NBCD_Dn
+    110,   // _TAS_AI
+    111,   // _NBCD_AI
+    110,   // _TAS_PI
+    111,   // _NBCD_PI
+    110,   // _TAS_PD
+    111,   // _NBCD_PD
+    110,   // _TAS_DI
+    111,   // _NBCD_DI
+    110,   // _TAS_IX
+    111,   // _NBCD_IX
+    110,   // _TAS_AW
+    111,   // _NBCD_AW
+    110,   // _TAS_AL
+    111,   // _NBCD_AL
+    112,   // _ST_Dn
+    112,   // _ST_AI
+    112,   // _ST_PI
+    112,   // _ST_PD
+    112,   // _ST_DI
+    112,   // _ST_IX
+    112,   // _ST_AW
+    112,   // _ST_AL
+    113,   // _SF_Dn
+    113,   // _SF_AI
+    113,   // _SF_PI
+    113,   // _SF_PD
+    113,   // _SF_DI
+    113,   // _SF_IX
+    113,   // _SF_AW
+    113,   // _SF_AL
+    114,   // _SHI_Dn
+    114,   // _SHI_AI
+    114,   // _SHI_PI
+    114,   // _SHI_PD
+    114,   // _SHI_DI
+    114,   // _SHI_IX
+    114,   // _SHI_AW
+    114,   // _SHI_AL
+    115,   // _SLS_Dn
+    115,   // _SLS_AI
+    115,   // _SLS_PI
+    115,   // _SLS_PD
+    115,   // _SLS_DI
+    115,   // _SLS_IX
+    115,   // _SLS_AW
+    115,   // _SLS_AL
+    116,   // _SCC_Dn
+    116,   // _SCC_AI
+    116,   // _SCC_PI
+    116,   // _SCC_PD
+    116,   // _SCC_DI
+    116,   // _SCC_IX
+    116,   // _SCC_AW
+    116,   // _SCC_AL
+    117,   // _SCS_Dn
+    117,   // _SCS_AI
+    117,   // _SCS_PI
+    117,   // _SCS_PD
+    117,   // _SCS_DI
+    117,   // _SCS_IX
+    117,   // _SCS_AW
+    117,   // _SCS_AL
+    118,   // _SNE_Dn
+    118,   // _SNE_AI
+    118,   // _SNE_PI
+    118,   // _SNE_PD
+    118,   // _SNE_DI
+    118,   // _SNE_IX
+    118,   // _SNE_AW
+    118,   // _SNE_AL
+    119,   // _SEQ_Dn
+    119,   // _SEQ_AI
+    119,   // _SEQ_PI
+    119,   // _SEQ_PD
+    119,   // _SEQ_DI
+    119,   // _SEQ_IX
+    119,   // _SEQ_AW
+    119,   // _SEQ_AL
+    120,   // _SVC_Dn
+    120,   // _SVC_AI
+    120,   // _SVC_PI
+    120,   // _SVC_PD
+    120,   // _SVC_DI
+    120,   // _SVC_IX
+    120,   // _SVC_AW
+    120,   // _SVC_AL
+    121,   // _SVS_Dn
+    121,   // _SVS_AI
+    121,   // _SVS_PI
+    121,   // _SVS_PD
+    121,   // _SVS_DI
+    121,   // _SVS_IX
+    121,   // _SVS_AW
+    121,   // _SVS_AL
+    122,   // _SPL_Dn
+    122,   // _SPL_AI
+    122,   // _SPL_PI
+    122,   // _SPL_PD
+    122,   // _SPL_DI
+    122,   // _SPL_IX
+    122,   // _SPL_AW
+    122,   // _SPL_AL
+    123,   // _SMI_Dn
+    123,   // _SMI_AI
+    123,   // _SMI_PI
+    123,   // _SMI_PD
+    123,   // _SMI_DI
+    123,   // _SMI_IX
+    123,   // _SMI_AW
+    123,   // _SMI_AL
+    124,   // _SGE_Dn
+    124,   // _SGE_AI
+    124,   // _SGE_PI
+    124,   // _SGE_PD
+    124,   // _SGE_DI
+    124,   // _SGE_IX
+    124,   // _SGE_AW
+    124,   // _SGE_AL
+    125,   // _SLT_Dn
+    125,   // _SLT_AI
+    125,   // _SLT_PI
+    125,   // _SLT_PD
+    125,   // _SLT_DI
+    125,   // _SLT_IX
+    125,   // _SLT_AW
+    125,   // _SLT_AL
+    126,   // _SGT_Dn
+    126,   // _SGT_AI
+    126,   // _SGT_PI
+    126,   // _SGT_PD
+    126,   // _SGT_DI
+    126,   // _SGT_IX
+    126,   // _SGT_AW
+    126,   // _SGT_AL
+    127,   // _SLE_Dn
+    127,   // _SLE_AI
+    127,   // _SLE_PI
+    127,   // _SLE_PD
+    127,   // _SLE_DI
+    127,   // _SLE_IX
+    127,   // _SLE_AW
+    127,   // _SLE_AL
+    128,   // _ASR_b_imm
+    129,   // _ASR_b_reg
+    130,   // _ASR_w_imm
+    131,   // _ASR_w_reg
+    132,   // _ASR_l_imm
+    133,   // _ASR_l_reg
+    134,   // _ASR_mem_AI
+    134,   // _ASR_mem_PI
+    134,   // _ASR_mem_PD
+    134,   // _ASR_mem_DI
+    134,   // _ASR_mem_IX
+    134,   // _ASR_mem_AW
+    134,   // _ASR_mem_AL
+    135,   // _ASL_b_imm
+    136,   // _ASL_b_reg
+    137,   // _ASL_w_imm
+    138,   // _ASL_w_reg
+    139,   // _ASL_l_imm
+    140,   // _ASL_l_reg
+    141,   // _ASL_mem_AI
+    141,   // _ASL_mem_PI
+    141,   // _ASL_mem_PD
+    141,   // _ASL_mem_DI
+    141,   // _ASL_mem_IX
+    141,   // _ASL_mem_AW
+    141,   // _ASL_mem_AL
+    142,   // _LSR_b_imm
+    143,   // _LSR_b_reg
+    144,   // _LSR_w_imm
+    145,   // _LSR_w_reg
+    146,   // _LSR_l_imm
+    147,   // _LSR_l_reg
+    148,   // _LSR_mem_AI
+    148,   // _LSR_mem_PI
+    148,   // _LSR_mem_PD
+    148,   // _LSR_mem_DI
+    148,   // _LSR_mem_IX
+    148,   // _LSR_mem_AW
+    148,   // _LSR_mem_AL
+    149,   // _LSL_b_imm
+    150,   // _LSL_b_reg
+    151,   // _LSL_w_imm
+    152,   // _LSL_w_reg
+    153,   // _LSL_l_imm
+    154,   // _LSL_l_reg
+    155,   // _LSL_mem_AI
+    155,   // _LSL_mem_PI
+    155,   // _LSL_mem_PD
+    155,   // _LSL_mem_DI
+    155,   // _LSL_mem_IX
+    155,   // _LSL_mem_AW
+    155,   // _LSL_mem_AL
+    156,   // _ROXR_b_imm
+    157,   // _ROXR_b_reg
+    158,   // _ROXR_w_imm
+    159,   // _ROXR_w_reg
+    160,   // _ROXR_l_imm
+    161,   // _ROXR_l_reg
+    162,   // _ROXR_mem_AI
+    162,   // _ROXR_mem_PI
+    162,   // _ROXR_mem_PD
+    162,   // _ROXR_mem_DI
+    162,   // _ROXR_mem_IX
+    162,   // _ROXR_mem_AW
+    162,   // _ROXR_mem_AL
+    163,   // _ROXL_b_imm
+    164,   // _ROXL_b_reg
+    165,   // _ROXL_w_imm
+    166,   // _ROXL_w_reg
+    167,   // _ROXL_l_imm
+    168,   // _ROXL_l_reg
+    169,   // _ROXL_mem_AI
+    169,   // _ROXL_mem_PI
+    169,   // _ROXL_mem_PD
+    169,   // _ROXL_mem_DI
+    169,   // _ROXL_mem_IX
+    169,   // _ROXL_mem_AW
+    169,   // _ROXL_mem_AL
+    170,   // _ROR_b_imm
+    171,   // _ROR_b_reg
+    172,   // _ROR_w_imm
+    173,   // _ROR_w_reg
+    174,   // _ROR_l_imm
+    175,   // _ROR_l_reg
+    176,   // _ROR_mem_AI
+    176,   // _ROR_mem_PI
+    176,   // _ROR_mem_PD
+    176,   // _ROR_mem_DI
+    176,   // _ROR_mem_IX
+    176,   // _ROR_mem_AW
+    176,   // _ROR_mem_AL
+    177,   // _ROL_b_imm
+    178,   // _ROL_b_reg
+    179,   // _ROL_w_imm
+    180,   // _ROL_w_reg
+    181,   // _ROL_l_imm
+    182,   // _ROL_l_reg
+    183,   // _ROL_mem_AI
+    183,   // _ROL_mem_PI
+    183,   // _ROL_mem_PD
+    183,   // _ROL_mem_DI
+    183,   // _ROL_mem_IX
+    183,   // _ROL_mem_AW
+    183,   // _ROL_mem_AL
+    184,   // _BTST_dyn_Dn
+    184,   // _BTST_dyn_AI
+    184,   // _BTST_dyn_PI
+    184,   // _BTST_dyn_PD
+    184,   // _BTST_dyn_DI
+    184,   // _BTST_dyn_IX
+    184,   // _BTST_dyn_AW
+    184,   // _BTST_dyn_AL
+    184,   // _BTST_dyn_PCDI
+    184,   // _BTST_dyn_PCIX
+    184,   // _BTST_dyn_IMM
+    185,   // _BTST_imm_Dn
+    185,   // _BTST_imm_AI
+    185,   // _BTST_imm_PI
+    185,   // _BTST_imm_PD
+    185,   // _BTST_imm_DI
+    185,   // _BTST_imm_IX
+    185,   // _BTST_imm_AW
+    185,   // _BTST_imm_AL
+    185,   // _BTST_imm_PCDI
+    185,   // _BTST_imm_PCIX
+    186,   // _BCHG_dyn_Dn
+    186,   // _BCHG_dyn_AI
+    186,   // _BCHG_dyn_PI
+    186,   // _BCHG_dyn_PD
+    186,   // _BCHG_dyn_DI
+    186,   // _BCHG_dyn_IX
+    186,   // _BCHG_dyn_AW
+    186,   // _BCHG_dyn_AL
+    187,   // _BCHG_imm_Dn
+    187,   // _BCHG_imm_AI
+    187,   // _BCHG_imm_PI
+    187,   // _BCHG_imm_PD
+    187,   // _BCHG_imm_DI
+    187,   // _BCHG_imm_IX
+    187,   // _BCHG_imm_AW
+    187,   // _BCHG_imm_AL
+    188,   // _BCLR_dyn_Dn
+    188,   // _BCLR_dyn_AI
+    188,   // _BCLR_dyn_PI
+    188,   // _BCLR_dyn_PD
+    188,   // _BCLR_dyn_DI
+    188,   // _BCLR_dyn_IX
+    188,   // _BCLR_dyn_AW
+    188,   // _BCLR_dyn_AL
+    189,   // _BCLR_imm_Dn
+    189,   // _BCLR_imm_AI
+    189,   // _BCLR_imm_PI
+    189,   // _BCLR_imm_PD
+    189,   // _BCLR_imm_DI
+    189,   // _BCLR_imm_IX
+    189,   // _BCLR_imm_AW
+    189,   // _BCLR_imm_AL
+    190,   // _BSET_dyn_Dn
+    190,   // _BSET_dyn_AI
+    190,   // _BSET_dyn_PI
+    190,   // _BSET_dyn_PD
+    190,   // _BSET_dyn_DI
+    190,   // _BSET_dyn_IX
+    190,   // _BSET_dyn_AW
+    190,   // _BSET_dyn_AL
+    191,   // _BSET_imm_Dn
+    191,   // _BSET_imm_AI
+    191,   // _BSET_imm_PI
+    191,   // _BSET_imm_PD
+    191,   // _BSET_imm_DI
+    191,   // _BSET_imm_IX
+    191,   // _BSET_imm_AW
+    191,   // _BSET_imm_AL
+    192,   // _MOVEP_w_toreg
+    193,   // _MOVEP_l_toreg
+    194,   // _MOVEP_w_tomem
+    195,   // _MOVEP_l_tomem
+    196,   // _DBT
+    197,   // _BT_b
+    198,   // _BT_w
+    199,   // _DBF
+    200,   // _BSR_b
+    201,   // _BSR_w
+    202,   // _DBHI
+    203,   // _BHI_b
+    204,   // _BHI_w
+    205,   // _DBLS
+    206,   // _BLS_b
+    207,   // _BLS_w
+    208,   // _DBCC
+    209,   // _BCC_b
+    210,   // _BCC_w
+    211,   // _DBCS
+    212,   // _BCS_b
+    213,   // _BCS_w
+    214,   // _DBNE
+    215,   // _BNE_b
+    216,   // _BNE_w
+    217,   // _DBEQ
+    218,   // _BEQ_b
+    219,   // _BEQ_w
+    220,   // _DBVC
+    221,   // _BVC_b
+    222,   // _BVC_w
+    223,   // _DBVS
+    224,   // _BVS_b
+    225,   // _BVS_w
+    226,   // _DBPL
+    227,   // _BPL_b
+    228,   // _BPL_w
+    229,   // _DBMI
+    230,   // _BMI_b
+    231,   // _BMI_w
+    232,   // _DBGE
+    233,   // _BGE_b
+    234,   // _BGE_w
+    235,   // _DBLT
+    236,   // _BLT_b
+    237,   // _BLT_w
+    238,   // _DBGT
+    239,   // _BGT_b
+    240,   // _BGT_w
+    241,   // _DBLE
+    242,   // _BLE_b
+    243,   // _BLE_w
+    244,   // _JMP_AI
+    245,   // _JSR_AI
+    246,   // _LEA_AI
+    247,   // _PEA_AI
+    244,   // _JMP_DI
+    245,   // _JSR_DI
+    246,   // _LEA_DI
+    247,   // _PEA_DI
+    244,   // _JMP_IX
+    245,   // _JSR_IX
+    246,   // _LEA_IX
+    247,   // _PEA_IX
+    244,   // _JMP_AW
+    245,   // _JSR_AW
+    246,   // _LEA_AW
+    247,   // _PEA_AW
+    244,   // _JMP_AL
+    245,   // _JSR_AL
+    246,   // _LEA_AL
+    247,   // _PEA_AL
+    244,   // _JMP_PCDI
+    245,   // _JSR_PCDI
+    246,   // _LEA_PCDI
+    247,   // _PEA_PCDI
+    244,   // _JMP_PCIX
+    245,   // _JSR_PCIX
+    246,   // _LEA_PCIX
+    247,   // _PEA_PCIX
+    248,   // _RTS
+    249,   // _RTR
+    250,   // _RTE
+    251,   // _LINK
+    252,   // _UNLK
+    253,   // _MOVEM_w_tomem_AI
+    254,   // _MOVEM_w_tomem_PD
+    253,   // _MOVEM_w_tomem_DI
+    253,   // _MOVEM_w_tomem_IX
+    253,   // _MOVEM_w_tomem_AW
+    253,   // _MOVEM_w_tomem_AL
+    255,   // _MOVEM_w_toreg_AI
+    255,   // _MOVEM_w_toreg_PI
+    255,   // _MOVEM_w_toreg_DI
+    255,   // _MOVEM_w_toreg_IX
+    255,   // _MOVEM_w_toreg_AW
+    255,   // _MOVEM_w_toreg_AL
+    255,   // _MOVEM_w_toreg_PCDI
+    255,   // _MOVEM_w_toreg_PCIX
+    256,   // _MOVEM_l_tomem_AI
+    257,   // _MOVEM_l_tomem_PD
+    256,   // _MOVEM_l_tomem_DI
+    256,   // _MOVEM_l_tomem_IX
+    256,   // _MOVEM_l_tomem_AW
+    256,   // _MOVEM_l_tomem_AL
+    258,   // _MOVEM_l_toreg_AI
+    258,   // _MOVEM_l_toreg_PI
+    258,   // _MOVEM_l_toreg_DI
+    258,   // _MOVEM_l_toreg_IX
+    258,   // _MOVEM_l_toreg_AW
+    258,   // _MOVEM_l_toreg_AL
+    258,   // _MOVEM_l_toreg_PCDI
+    258,   // _MOVEM_l_toreg_PCIX
+    259,   // _SWAP
+    260,   // _EXTW
+    261,   // _EXTL
+    262,   // _EXG_DD
+    263,   // _EXG_AA
+    264,   // _EXG_DA
+    265,   // _NOP
+    266,   // _RESET
+    267,   // _STOP
+    268,   // _TRAPV
+    269,   // _TRAP
+    270,   // _MOVEtoUSP
+    271,   // _MOVEfromUSP
+    272,   // _MOVEtoCCR_Dn
+    273,   // _MOVEtoSR_Dn
+    274,   // _CHK_Dn
+    272,   // _MOVEtoCCR_AI
+    273,   // _MOVEtoSR_AI
+    274,   // _CHK_AI
+    272,   // _MOVEtoCCR_PI
+    273,   // _MOVEtoSR_PI
+    274,   // _CHK_PI
+    272,   // _MOVEtoCCR_PD
+    273,   // _MOVEtoSR_PD
+    274,   // _CHK_PD
+    272,   // _MOVEtoCCR_DI
+    273,   // _MOVEtoSR_DI
+    274,   // _CHK_DI
+    272,   // _MOVEtoCCR_IX
+    273,   // _MOVEtoSR_IX
+    274,   // _CHK_IX
+    272,   // _MOVEtoCCR_AW
+    273,   // _MOVEtoSR_AW
+    274,   // _CHK_AW
+    272,   // _MOVEtoCCR_AL
+    273,   // _MOVEtoSR_AL
+    274,   // _CHK_AL
+    272,   // _MOVEtoCCR_PCDI
+    273,   // _MOVEtoSR_PCDI
+    274,   // _CHK_PCDI
+    272,   // _MOVEtoCCR_PCIX
+    273,   // _MOVEtoSR_PCIX
+    274,   // _CHK_PCIX
+    272,   // _MOVEtoCCR_IMM
+    273,   // _MOVEtoSR_IMM
+    274,   // _CHK_IMM
+    275,   // _MOVEfromSR_Dn
+    275,   // _MOVEfromSR_AI
+    275,   // _MOVEfromSR_PI
+    275,   // _MOVEfromSR_PD
+    275,   // _MOVEfromSR_DI
+    275,   // _MOVEfromSR_IX
+    275,   // _MOVEfromSR_AW
+    275,   // _MOVEfromSR_AL
 };
 
 const CPUPATTERN cpuPatterns[] = {
