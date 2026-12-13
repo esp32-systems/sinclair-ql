@@ -84,7 +84,7 @@ static jmp_buf _cpuAbort;                                                       
 //
 // *******************************************************************************************
 
-static void _CPUJump(uint32_t address);
+static void _CPUJump(uint32_t address,int before);
 
 //
 //      Into supervisor mode, for an exception : the SR before.
@@ -117,15 +117,17 @@ static void _CPUException(int vector,uint32_t pc) {
     uint32_t sr = _CPUEnterSupervisor();
     _CPUPush32(pc);
     _CPUPush16(sr);
-    _CPUJump(CPU_READ32((vector * 4) & _ADDRMASK));
+    _CPUJump(CPU_READ32((vector * 4) & _ADDRMASK),0);
 }
 
 //
 //      An address error : a word or long at an odd address. The 14 byte frame, then the
-//      instruction is abandoned.
+//      instruction is abandoned. pc is the PC pushed, before the cycles the instruction had
+//      used before the access that failed : both depend on where in the instruction it was,
+//      which the generated handlers give (see scripts/generate.py).
 //
-static void _CPUAddressError(uint32_t address,bool read,bool instruction,uint32_t pc) {
-    uint32_t status = (read ? 0x10 : 0) | (instruction ? 0 : 0x08) |
+static void _CPUAddressError(uint32_t address,bool read,bool instruction,uint32_t pc,int before) {
+    uint32_t status = (read ? 0x10 : 0) | (instruction ? 0x08 : 0) |
                       (cpu68k.s ? 4 : 0) | (instruction ? 2 : 1);
     uint32_t sr = _CPUEnterSupervisor();
     _CPUPush32(pc);
@@ -133,7 +135,7 @@ static void _CPUAddressError(uint32_t address,bool read,bool instruction,uint32_
     _CPUPush16(cpu68k.ir);
     _CPUPush32(address);
     _CPUPush16(status | (cpu68k.ir & 0xFFE0));
-    CYC(50);
+    CYC(50 + before);
     uint32_t target = CPU_READ32(3 * 4);
     if (target & 1) {                                                               // Again : the 68000 halts.
         cpu68k.halted = true;
@@ -144,11 +146,16 @@ static void _CPUAddressError(uint32_t address,bool read,bool instruction,uint32_
 }
 
 //
-//      Set the PC : an odd address is an address error, on the fetch from it.
+//      Set the PC : an odd address is an address error, on the fetch from it, after the
+//      cycles given. The PC pushed is 4 before it.
 //
-static void _CPUJump(uint32_t address) {
-    if (address & 1) _CPUAddressError(address,true,true,address);
-    cpu68k.pc = address & 0xFFFFFFFF;
+static inline void _CPUCheckJump(uint32_t address,int before) {
+    if (address & 1) _CPUAddressError(address,true,true,address - 4,before);
+}
+
+static void _CPUJump(uint32_t address,int before) {
+    _CPUCheckJump(address,before);
+    cpu68k.pc = address;
 }
 
 // *******************************************************************************************
@@ -160,23 +167,27 @@ static void _CPUJump(uint32_t address) {
 static inline __attribute__((always_inline)) uint32_t _R8(uint32_t a) {
     return CPU_READ8(a & _ADDRMASK);
 }
-static inline __attribute__((always_inline)) uint32_t _R16(uint32_t a) {
-    if (a & 1) _CPUAddressError(a,true,false,cpu68k.pc);
+//
+//      Words and longs : b (before) and p (PC adjust) are for an address error, which an
+//      odd address is (see _CPUAddressError()).
+//
+static inline __attribute__((always_inline)) uint32_t _R16(uint32_t a,int b,int p) {
+    if (a & 1) _CPUAddressError(a,true,false,cpu68k.pc + p,b);
     return CPU_READ16(a & _ADDRMASK);
 }
-static inline __attribute__((always_inline)) uint32_t _R32(uint32_t a) {
-    if (a & 1) _CPUAddressError(a,true,false,cpu68k.pc);
+static inline __attribute__((always_inline)) uint32_t _R32(uint32_t a,int b,int p) {
+    if (a & 1) _CPUAddressError(a,true,false,cpu68k.pc + p,b);
     return CPU_READ32(a & _ADDRMASK);
 }
 static inline __attribute__((always_inline)) void _W8(uint32_t a,uint32_t d) {
     CPU_WRITE8(a & _ADDRMASK,d & 0xFF);
 }
-static inline __attribute__((always_inline)) void _W16(uint32_t a,uint32_t d) {
-    if (a & 1) _CPUAddressError(a,false,false,cpu68k.pc);
+static inline __attribute__((always_inline)) void _W16(uint32_t a,uint32_t d,int b,int p) {
+    if (a & 1) _CPUAddressError(a,false,false,cpu68k.pc + p,b);
     CPU_WRITE16(a & _ADDRMASK,d & 0xFFFF);
 }
-static inline __attribute__((always_inline)) void _W32(uint32_t a,uint32_t d) {
-    if (a & 1) _CPUAddressError(a,false,false,cpu68k.pc);
+static inline __attribute__((always_inline)) void _W32(uint32_t a,uint32_t d,int b,int p) {
+    if (a & 1) _CPUAddressError(a,false,false,cpu68k.pc + p,b);
     CPU_WRITE32(a & _ADDRMASK,d);
 }
 
@@ -206,7 +217,14 @@ static inline uint32_t _IndexEA(uint32_t base) {
 //
 //      A push by an instruction (JSR, BSR, PEA, LINK) : A7 may be odd.
 //
-#define _PUSH32(v)          { uint32_t _v = (v);cpu68k.r[15] -= 4;_W32(cpu68k.r[15],_v); }
+#define _PUSH32(v,b)        { uint32_t _v = (v);cpu68k.r[15] -= 4;_W32(cpu68k.r[15],_v,b,-2); }
+
+//
+//      A long at -(An) that ADDX, SUBX and MOVE read or write : the 68000 does the low word
+//      first, so if An is odd the error is at An-2, and An is left 2 less.
+//
+#define _PDLONG(r,read,b,p) { if (AREG(r) & 1) { AREG(r) += 2;_CPUAddressError(AREG(r),read,false,cpu68k.pc + (p),b); } }
+#define _PDLONGW(a,b)       { if ((a) & 1) _CPUAddressError((a) + 2,false,false,cpu68k.pc - 2,b); }   // (MOVEM)
 
 #define _BSTEP(r)           (((r) == 7) ? 2 : 1)                                    // (A7)+ and -(A7) bytes move 2.
 

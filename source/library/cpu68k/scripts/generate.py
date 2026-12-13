@@ -99,26 +99,51 @@ def eaaddress(mode,reg,size):
              "PCIX":["ea = _IndexEA(cpu68k.pc);"] }[mode]
 
 #
-#       C to read an operand into var (masked to the size). Memory : ea is worked out first.
+#       Memory reads and writes of a size : words and longs are given the cycles used before
+#       them in the instruction, and how the PC pushed differs from the PC at the time, for
+#       an address error. Bytes can't have one.
 #
-def earead(mode,reg,size,var):
+def rd(size,address,before,pc = -2):
+    if size == "b":
+        return "_R8({0})".format(address)
+    return "_R{0}({1},{2},{3})".format(bits(size),address,before,pc)
+
+def wr(size,address,value,before,pc = -2):
+    if size == "b":
+        return "_W8({0},{1});".format(address,value)
+    return "_W{0}({1},{2},{3},{4});".format(bits(size),address,value,before,pc)
+
+#
+#       The cycles to work out an effective address, before it is read : the extension words
+#       and the time inside the 68000.
+#
+def calc(mode,size):
+    if mode in ("Dn","An","IMM"):
+        return 0
+    return eacycles(mode,size) - (8 if size == "l" else 4)
+
+#
+#       C to read an operand into var (masked to the size). Memory : ea is worked out first.
+#       base is the cycles the instruction has used before it.
+#
+def earead(mode,reg,size,var,base = 0):
     if mode == "Dn":
         return ["{0} = DREG({1}){2};".format(var,reg,"" if size == "l" else " & " + mask(size))]
     if mode == "An":
         return ["{0} = AREG({1}){2};".format(var,reg,"" if size == "l" else " & " + mask(size))]
     if mode == "IMM":
         return ["{0} = {1};".format(var,{ "b":"_F16() & 0xFF","w":"_F16()","l":"_F32()" }[size])]
-    return eaaddress(mode,reg,size) + ["{0} = _R{1}(ea);".format(var,bits(size))]
+    return eaaddress(mode,reg,size) + ["{0} = {1};".format(var,rd(size,"ea",base + calc(mode,size)))]
 
 #
 #       C to write an operand (a memory one's ea already worked out).
 #
-def eawrite(mode,reg,size,value):
+def eawrite(mode,reg,size,value,before = 0,pc = -2):
     if mode == "Dn":
         if size == "l":
             return ["DREG({0}) = {1};".format(reg,value)]
         return ["DREG({0}) = (DREG({0}) & ~{1}) | ({2});".format(reg,mask(size),value)]
-    return ["_W{0}(ea,{1});".format(bits(size),value)]
+    return [wr(size,"ea",value,before,pc)]
 
 # *******************************************************************************************
 #
@@ -179,6 +204,7 @@ CCNAMES = [ "T","F","HI","LS","CC","CS","NE","EQ","VC","VS","PL","MI","GE","LT",
 #
 # *******************************************************************************************
 
+MOVEBEFORE = { "Dn":0,"AI":0,"PI":0,"PD":4,"DI":4,"IX":6,"AW":4,"AL":4 }        # Cycles before the write
 MOVEDEST = { "Dn":(0,0),"AI":(4,8),"PI":(4,8),"PD":(4,8),"DI":(8,12),"IX":(10,14),"AW":(8,12),"AL":(12,16) }
 
 def genmove():
@@ -189,11 +215,27 @@ def genmove():
             sm,sf = eafield(src)
             for dst in DATAALT:
                 dm,df = movedestfield(dst)
-                lines = earead(src,"ry",size,"src")
-                if dst != "Dn":
-                    lines += eaaddress(dst,"rx",size)
-                lines += eawrite(dst,"rx",size,"src")
-                lines += ["_LOGIC{0}(src);".format(bits(size))]
+                #
+                #       The flags are set before the write. If it is an address error : for
+                #       -(An) the next instruction's prefetch is done first ; for (xxx).l
+                #       from memory only one word of the address has been fetched ; (An)+ is
+                #       not yet added to ; a long at -(An) is written low word first.
+                #
+                lines = earead(src,"ry",size,"src") + ["_LOGIC{0}(src);".format(bits(size))]
+                before = eacycles(src,size) + MOVEBEFORE[dst]
+                pc = { "PD":2 if size == "l" else 0,"AL":-4 }.get(dst,-2)
+                if dst == "AL" and src in ("Dn","An","IMM"):
+                    before,pc = before + 4,-2
+                if dst == "PI":
+                    step = { "b":"_BSTEP(rx)","w":"2","l":"4" }[size]
+                    lines += ["ea = AREG(rx);"] + eawrite(dst,"rx",size,"src",before,pc) + ["AREG(rx) += {0};".format(step)]
+                elif dst == "PD" and size == "l":
+                    lines += ["AREG(rx) -= 4;","_PDLONG(rx,false,{0},0);".format(before),"ea = AREG(rx);"]
+                    lines += eawrite(dst,"rx",size,"src",before,pc)
+                else:
+                    if dst != "Dn":
+                        lines += eaaddress(dst,"rx",size)
+                    lines += eawrite(dst,"rx",size,"src",before,pc)
                 cycles = 4 + eacycles(src,size) + MOVEDEST[dst][1 if size == "l" else 0]
                 add("MOVE."+size,cid("MOVE",size,src,dst),[((line << 12) | sm | dm,sf | df)],lines,cycles)
             if size != "b":
@@ -245,8 +287,8 @@ def genarithmetic():
                 for dst in MEMALT:
                     dm,df = eafield(dst)
                     lines = ["src = DREG(rx){0};".format("" if size == "l" else " & " + mask(size))]
-                    lines += eaaddress(dst,"ry",size) + ["dst = _R{0}(ea);".format(bits(size))]
-                    lines += operation(op,size,"src","dst") + eawrite(dst,"ry",size,"res")
+                    lines += eaaddress(dst,"ry",size) + ["dst = {0};".format(rd(size,"ea",calc(dst,size)))]
+                    lines += operation(op,size,"src","dst") + eawrite(dst,"ry",size,"res",calc(dst,size))
                     add(op+"."+size,cid(op,size,"Dn",dst),[((line << 12) | ((4 + sizebits(size)) << 6) | dm,df | (7 << 9))],
                         lines,(12 if size == "l" else 8) + eacycles(dst,size))
         #
@@ -279,9 +321,9 @@ def genarithmetic():
                 lines += ["dst = DREG(ry){0};".format("" if size == "l" else " & " + mask(size))]
                 cycles = 8 if size == "l" else 4
             else:
-                lines += eaaddress(dst,"ry",size) + ["dst = _R{0}(ea);".format(bits(size))]
+                lines += eaaddress(dst,"ry",size) + ["dst = {0};".format(rd(size,"ea",calc(dst,size)))]
                 cycles = (12 if size == "l" else 8) + eacycles(dst,size)
-            lines += operation("EOR",size,"src","dst") + eawrite(dst,"ry",size,"res")
+            lines += operation("EOR",size,"src","dst") + eawrite(dst,"ry",size,"res",calc(dst,size))
             add("EOR."+size,cid("EOR",size,"Dn",dst),[(0xB000 | ((4 + sizebits(size)) << 6) | dm,df | (7 << 9))],lines,cycles)
     #
     #       Immediates : ORI ANDI SUBI ADDI EORI CMPI
@@ -294,7 +336,7 @@ def genarithmetic():
                 if dst == "Dn":
                     lines += ["dst = DREG(ry){0};".format("" if size == "l" else " & " + mask(size))]
                 else:
-                    lines += eaaddress(dst,"ry",size) + ["dst = _R{0}(ea);".format(bits(size))]
+                    lines += eaaddress(dst,"ry",size) + ["dst = {0};".format(rd(size,"ea",(8 if size == "l" else 4) + calc(dst,size)))]
                 if op == "CMP":
                     lines += ["_CMP{0}(src,dst);".format(bits(size))]
                     if dst == "Dn":
@@ -302,7 +344,7 @@ def genarithmetic():
                     else:
                         cycles = (12 if size == "l" else 8) + eacycles(dst,size)
                 else:
-                    lines += operation(op,size,"src","dst") + eawrite(dst,"ry",size,"res")
+                    lines += operation(op,size,"src","dst") + eawrite(dst,"ry",size,"res",(8 if size == "l" else 4) + calc(dst,size))
                     if dst == "Dn":
                         cycles = 16 if size == "l" else 8
                     else:
@@ -334,8 +376,8 @@ def genarithmetic():
                     lines += operation(op,size,"src","dst") + eawrite("Dn","ry",size,"res")
                     cycles = 8 if size == "l" else 4
                 else:
-                    lines += eaaddress(dst,"ry",size) + ["dst = _R{0}(ea);".format(bits(size))]
-                    lines += operation(op,size,"src","dst") + eawrite(dst,"ry",size,"res")
+                    lines += eaaddress(dst,"ry",size) + ["dst = {0};".format(rd(size,"ea",calc(dst,size)))]
+                    lines += operation(op,size,"src","dst") + eawrite(dst,"ry",size,"res",calc(dst,size))
                     cycles = (12 if size == "l" else 8) + eacycles(dst,size)
                 add(op+"."+size,cid(op+"Q",size,dst),[(top | (sizebits(size) << 6) | dm,df | (7 << 9))],lines,cycles)
     #
@@ -350,11 +392,15 @@ def genarithmetic():
                 8 if size == "l" else 4)
             step = { "b":"_BSTEP(ry)","w":"2","l":"4" }[size]
             stepx = { "b":"_BSTEP(rx)","w":"2","l":"4" }[size]
+            second = 2 + (8 if size == "l" else 4)
+            if size == "l":                                                     # Low word first
+                lines = ["AREG(ry) -= 4;_PDLONG(ry,true,2,-2);src = {0};".format(rd(size,"AREG(ry)",2)),
+                         "AREG(rx) -= 4;_PDLONG(rx,true,{0},-2);ea = AREG(rx);dst = {1};".format(second,rd(size,"ea",second))]
+            else:
+                lines = ["AREG(ry) -= {0};src = {1};".format(step,rd(size,"AREG(ry)",2)),
+                         "AREG(rx) -= {0};ea = AREG(rx);dst = {1};".format(stepx,rd(size,"ea",second))]
             add(op+"."+size,cid(op,size,"PD"),[((line << 12) | 0x108 | (sizebits(size) << 6),0x0E07)],
-                ["AREG(ry) -= {0};src = _R{1}(AREG(ry));".format(step,bits(size)),
-                 "AREG(rx) -= {0};ea = AREG(rx);dst = _R{1}(ea);".format(stepx,bits(size)),
-                 "res = " + fn + ";","_W{0}(ea,res);".format(bits(size))],
-                30 if size == "l" else 18)
+                lines + ["res = " + fn + ";",wr(size,"ea","res",second)],30 if size == "l" else 18)
     for op,line in (("ABCD",0xC),("SBCD",0x8)):
         add(op,cid(op,"Dn"),[((line << 12) | 0x100,0x0E07)],
             ["res = _{0}(DREG(ry) & 0xFF,DREG(rx) & 0xFF);".format(op)] + eawrite("Dn","rx","b","res"),6)
@@ -366,8 +412,8 @@ def genarithmetic():
         step = { "b":"_BSTEP(ry)","w":"2","l":"4" }[size]
         stepx = { "b":"_BSTEP(rx)","w":"2","l":"4" }[size]
         add("CMP."+size,cid("CMPM",size),[(0xB108 | (sizebits(size) << 6),0x0E07)],
-            ["src = _R{0}(AREG(ry));AREG(ry) += {1};".format(bits(size),step),
-             "dst = _R{0}(AREG(rx));AREG(rx) += {1};".format(bits(size),stepx),
+            ["ea = AREG(ry);AREG(ry) += {0};src = {1};".format(step,rd(size,"ea",0)),
+             "ea = AREG(rx);AREG(rx) += {0};dst = {1};".format(stepx,rd(size,"ea",8 if size == "l" else 4)),
              "_CMP{0}(src,dst);".format(bits(size))],20 if size == "l" else 12)
     #
     #       MULU MULS DIVU DIVS
@@ -397,7 +443,7 @@ def gensingle():
                 if dst == "Dn":
                     lines = ["dst = DREG(ry){0};".format("" if size == "l" else " & " + mask(size))]
                 else:
-                    lines = eaaddress(dst,"ry",size) + ["dst = _R{0}(ea);".format(b)]
+                    lines = eaaddress(dst,"ry",size) + ["dst = {0};".format(rd(size,"ea",calc(dst,size)))]
                 if op == "TST":
                     lines += ["_LOGIC{0}(dst);".format(b)]
                     cycles = 4 + eacycles(dst,size)
@@ -406,7 +452,7 @@ def gensingle():
                                "CLR":["res = 0;","_LOGIC{0}(res);".format(b)],
                                "NEG":["res = _SUBZ({0},dst,0);".format(b)],
                                "NOT":["res = ~dst & {0};".format(mask(size)),"_LOGIC{0}(res);".format(b)] }[op]
-                    lines += eawrite(dst,"ry",size,"res")
+                    lines += eawrite(dst,"ry",size,"res",calc(dst,size))
                     if dst == "Dn":
                         cycles = 6 if size == "l" else 4
                     else:
@@ -462,7 +508,7 @@ def genshifts():
             for dst in MEMALT:
                 dm,df = eafield(dst)
                 add(op+".w",cid(op,"mem",dst),[(0xE0C0 | (kind << 9) | (direction << 8) | dm,df)],
-                    eaaddress(dst,"ry","w") + ["dst = _R16(ea);","res = _{0}(dst,1,16);".format(op),"_W16(ea,res);"],
+                    eaaddress(dst,"ry","w") + ["dst = {0};".format(rd("w","ea",calc(dst,"w"))),"res = _{0}(dst,1,16);".format(op),wr("w","ea","res",calc(dst,"w"))],
                     8 + eacycles(dst,"w"))
 
 # *******************************************************************************************
@@ -554,40 +600,42 @@ def genbranches():
             ["base = cpu68k.pc;","src = (uint32_t)(int32_t)(int16_t)_F16();",
              "if ({0}) {{ CYC(12); }} else {{".format(CONDITIONS[cc]),
              "    res = (DREG(ry) - 1) & 0xFFFF;DREG(ry) = (DREG(ry) & 0xFFFF0000u) | res;",
-             "    if (res != 0xFFFF) { _CPUJump(base + src);CYC(10); } else { CYC(14); }",
+             "    if (res != 0xFFFF) { _CPUJump(base + src,2);CYC(10); } else { CYC(14); }",
              "}"])
         if cc == 1:                                                             # BSR
             add("BSR",cid("BSR","b"),[(0x6100,0x00FF)],
-                ["base = cpu68k.pc;","_PUSH32(base);",
-                 "_CPUJump(base + (uint32_t)(int32_t)(int8_t)op);"],18)
+                ["base = cpu68k.pc;","_PUSH32(base,2);",
+                 "_CPUJump(base + (uint32_t)(int32_t)(int8_t)op,10);"],18)
             add("BSR",cid("BSR","w"),[(0x6100,0)],
-                ["base = cpu68k.pc;","src = (uint32_t)(int32_t)(int16_t)_F16();","_PUSH32(cpu68k.pc);",
-                 "_CPUJump(base + src);"],18)
+                ["base = cpu68k.pc;","src = (uint32_t)(int32_t)(int16_t)_F16();","_PUSH32(cpu68k.pc,2);",
+                 "_CPUJump(base + src,10);"],18)
             continue
         add("Bcc",cid("B"+CCNAMES[cc],"b"),[(0x6000 | (cc << 8),0x00FF)],
-            ["if ({0}) {{ _CPUJump(cpu68k.pc + (uint32_t)(int32_t)(int8_t)op);CYC(10); }} else {{ CYC(8); }}".format(CONDITIONS[cc])])
+            ["if ({0}) {{ _CPUJump(cpu68k.pc + (uint32_t)(int32_t)(int8_t)op,2);CYC(10); }} else {{ CYC(8); }}".format(CONDITIONS[cc])])
         add("Bcc",cid("B"+CCNAMES[cc],"w"),[(0x6000 | (cc << 8),0)],
             ["base = cpu68k.pc;","src = (uint32_t)(int32_t)(int16_t)_F16();",
-             "if ({0}) {{ _CPUJump(base + src);CYC(10); }} else {{ CYC(12); }}".format(CONDITIONS[cc])])
+             "if ({0}) {{ _CPUJump(base + src,2);CYC(10); }} else {{ CYC(12); }}".format(CONDITIONS[cc])])
     for mode in CONTROL:
         m,f = eafield(mode)
         addr = eaaddress(mode,"ry","l")
-        add("JMP",cid("JMP",mode),[(0x4EC0 | m,f)],addr + ["_CPUJump(ea);"],JMPCYCLES[mode])
-        add("JSR",cid("JSR",mode),[(0x4E80 | m,f)],addr + ["_PUSH32(cpu68k.pc);","_CPUJump(ea);"],JSRCYCLES[mode])
+        before = JMPCYCLES[mode] - 8
+        add("JMP",cid("JMP",mode),[(0x4EC0 | m,f)],addr + ["_CPUJump(ea,{0});".format(before)],JMPCYCLES[mode])
+        add("JSR",cid("JSR",mode),[(0x4E80 | m,f)],                         # (Checked before the push.)
+            addr + ["_CPUCheckJump(ea,{0});".format(before),"_PUSH32(cpu68k.pc,{0});".format(before),"cpu68k.pc = ea;"],JSRCYCLES[mode])
         add("LEA",cid("LEA",mode),[(0x41C0 | m,f | (7 << 9))],addr + ["AREG(rx) = ea;"],LEACYCLES[mode])
-        add("PEA",cid("PEA",mode),[(0x4840 | m,f)],addr + ["_PUSH32(ea);"],PEACYCLES[mode])
-    add("RTS","_RTS",[(0x4E75,0)],["pc = _R32(cpu68k.r[15]);cpu68k.r[15] += 4;","_CPUJump(pc);"],16)
+        add("PEA",cid("PEA",mode),[(0x4840 | m,f)],addr + ["_PUSH32(ea,{0});".format(PEACYCLES[mode] - 8)],PEACYCLES[mode])
+    add("RTS","_RTS",[(0x4E75,0)],["pc = _R32(cpu68k.r[15],0,-2);cpu68k.r[15] += 4;","_CPUJump(pc,8);"],16)
     add("RTR","_RTR",[(0x4E77,0)],
-        ["src = _R16(cpu68k.r[15]);cpu68k.r[15] += 2;","pc = _R32(cpu68k.r[15]);cpu68k.r[15] += 4;",
-         "CPUSetSR((CPUGetSR() & 0xFF00) | (src & 0xFF));","_CPUJump(pc);"],20)
+        ["src = _R16(cpu68k.r[15],0,-2);cpu68k.r[15] += 2;","pc = _R32(cpu68k.r[15],4,-2);cpu68k.r[15] += 4;",
+         "CPUSetSR((CPUGetSR() & 0xFF00) | (src & 0xFF));","_CPUJump(pc,12);"],20)
     add("RTE","_RTE",[(0x4E73,0)],
-        privileged() + ["src = _R16(cpu68k.r[15]);cpu68k.r[15] += 2;","pc = _R32(cpu68k.r[15]);cpu68k.r[15] += 4;",
-         "CPUSetSR(src);","_CPUJump(pc);"],20)
+        privileged() + ["src = _R16(cpu68k.r[15],0,-2);cpu68k.r[15] += 2;","pc = _R32(cpu68k.r[15],4,-2);cpu68k.r[15] += 4;",
+         "CPUSetSR(src);","_CPUJump(pc,12);"],20)
     add("LINK","_LINK",[(0x4E50,0x0007)],
-        ["src = (uint32_t)(int32_t)(int16_t)_F16();","cpu68k.r[15] -= 4;_W32(cpu68k.r[15],AREG(ry));",
+        ["src = (uint32_t)(int32_t)(int16_t)_F16();","cpu68k.r[15] -= 4;_W32(cpu68k.r[15],AREG(ry),4,-2);",
          "AREG(ry) = cpu68k.r[15];cpu68k.r[15] += src;"],16)
     add("UNLINK","_UNLK",[(0x4E58,0x0007)],
-        ["cpu68k.r[15] = AREG(ry);","src = _R32(cpu68k.r[15]);cpu68k.r[15] += 4;","AREG(ry) = src;"],12)
+        ["cpu68k.r[15] = AREG(ry);","src = _R32(cpu68k.r[15],0,-2);cpu68k.r[15] += 4;","AREG(ry) = src;"],12)
 
 # *******************************************************************************************
 #
@@ -609,23 +657,27 @@ def genmovem():
             if mode == "PD":
                 lines += ["ea = AREG(ry);",
                           "for (int i = 0;i < 16;i++) {",
-                          "    if (src & (1 << i)) {{ ea -= {0};_W{1}(ea,cpu68k.r[15-i]);CYC({2}); }}".format(n,b,per),
+                          "    if (src & (1 << i)) {{ ea -= {0};{1}{2}CYC({3}); }}".format(n,
+                              "_PDLONGW(ea,4);" if size == "l" else "",wr(size,"ea","cpu68k.r[15-i]",4),per),
                           "}",
                           "AREG(ry) = ea;"]
             else:
                 lines += eaaddress(mode,"ry",size)
                 lines += ["for (int i = 0;i < 16;i++) {",
-                          "    if (src & (1 << i)) {{ _W{0}(ea,cpu68k.r[i]);ea += {1};CYC({2}); }}".format(b,n,per),
+                          "    if (src & (1 << i)) {{ {0}ea += {1};CYC({2}); }}".format(wr(size,"ea","cpu68k.r[i]",4 + calc(mode,size)),n,per),
                           "}"]
             add("MOVEM."+size,cid("MOVEM",size,"tomem",mode),[(0x4880 | (szbit << 6) | m,f)],lines,MOVEMTOMEM[mode])
         for mode in ["AI","PI","DI","IX","AW","AL","PCDI","PCIX"]:
             m,f = eafield(mode)
             lines = ["src = _F16();"]
-            lines += ["ea = AREG(ry);"] if mode == "PI" else eaaddress(mode,"ry",size)
+            if mode == "PI":                                                    # An error : An has moved on 2.
+                lines += ["ea = AREG(ry);","if (src != 0 && (ea & 1)) AREG(ry) += 2;"]
+            else:
+                lines += eaaddress(mode,"ry",size)
             lines += ["for (int i = 0;i < 16;i++) {",
-                      "    if (src & (1 << i)) {{ cpu68k.r[i] = {0};ea += {1};CYC({2}); }}".format(signextend(size,"_R{0}(ea)".format(b)),n,per),
+                      "    if (src & (1 << i)) {{ cpu68k.r[i] = {0};ea += {1};CYC({2}); }}".format(signextend(size,rd(size,"ea",4 + calc(mode,size))),n,per),
                       "}",
-                      "_R16(ea);"]                                              # (The 68000 reads a word more.)
+                      rd("w","ea",0) + ";"]                                     # (The 68000 reads a word more.)
             if mode == "PI":
                 lines += ["AREG(ry) = ea;"]
             add("MOVEM."+size,cid("MOVEM",size,"toreg",mode),[(0x4C80 | (szbit << 6) | m,f)],lines,MOVEMTOREG[mode])
@@ -669,7 +721,7 @@ def genmisc():
             add("MOVEfromSR",cid("MOVEfromSR",dst),[(0x40C0 | dm,df)],["DREG(ry) = (DREG(ry) & 0xFFFF0000u) | CPUGetSR();"],6)
         else:
             add("MOVEfromSR",cid("MOVEfromSR",dst),[(0x40C0 | dm,df)],
-                eaaddress(dst,"ry","w") + ["_R16(ea);","_W16(ea,CPUGetSR());"],8 + eacycles(dst,"w"))
+                eaaddress(dst,"ry","w") + [rd("w","ea",calc(dst,"w")) + ";",wr("w","ea","CPUGetSR()",calc(dst,"w"))],8 + eacycles(dst,"w"))
 
 # *******************************************************************************************
 #

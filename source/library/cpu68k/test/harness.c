@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      harness [-v] [-a] <map.txt> <tests.txt> ...
+//      harness [-v] [-a] [-d] <map.txt> <tests.txt> ...
 //
 //      First the decoder is checked against the opcode map : each opcode must be illegal,
 //      or not, as the map says, and have the same instruction name. Then each test (from
@@ -19,7 +19,8 @@
 //      frame of one is the hardest thing to get exactly right.
 //
 //      -v shows the first failures of each file, -a includes the address error tests in the
-//      failures shown.
+//      failures shown. -d writes build/frames.txt : for each address error test, the stack
+//      frame we made and the one expected.
 //
 
 #include <stdio.h>
@@ -100,6 +101,25 @@ static bool _ReadState(char *line,STATE *s) {
 // *******************************************************************************************
 
 static char failure[4096];
+static FILE *dumpFile = NULL;                                                       // -d : address error frames
+static const char *testName;
+static bool testIsAddressError;
+
+static uint32_t _Expected(STATE *after,uint32_t a,int bytes) {                      // Memory after, from the test
+    uint32_t v = 0;
+    for (int b = 0;b < bytes;b++) {
+        uint32_t byte = 0;
+        for (int i = 0;i < after->ram;i++) if (after->address[i] == ((a + b) & 0xFFFFFF)) byte = after->value[i];
+        v = (v << 8) | byte;
+    }
+    return v;
+}
+
+static uint32_t _Ours(uint32_t a,int bytes) {
+    uint32_t v = 0;
+    for (int b = 0;b < bytes;b++) v = (v << 8) | memory[(a + b) & 0xFFFFFF];
+    return v;
+}
 
 static void _Fail(const char *format,uint32_t a,uint32_t b,uint32_t c) {
     int n = strlen(failure);
@@ -156,6 +176,15 @@ static int _RunTest(STATE *before,STATE *after,int cycles) {
         _Fail("  Cycles %d, should be %d\n",ran,cycles,0);
         if (result == 0) result = 2;
     }
+    if (dumpFile != NULL && testIsAddressError) {                                   // name : start PC, then status address PC
+        uint32_t es = after->reg[16],os = CPUGetSSP();                              // cycles, ours and expected, and which
+        int regs = 0;                                                               // registers (but SSP, SR, PC) differ.
+        for (int i = 0;i < 15;i++) if (now[i] != after->reg[i]) regs |= 1 << i;
+        fprintf(dumpFile,"%s|%06X|%04X %06X %06X %d|%04X %06X %06X %d|%04X|%04X %04X\n",testName,pc,
+                _Ours(os,2),_Ours(os + 2,4),_Ours(os + 10,4),ran,
+                _Expected(after,es,2),_Expected(after,es + 2,4),_Expected(after,es + 10,4),cycles,regs,
+                _Ours(os + 8,2),_Expected(after,es + 8,2));
+    }
     for (int i = 0;i < before->ram;i++) memory[before->address[i]] = 0;              // Clean up for the next.
     for (int i = 0;i < after->ram;i++) memory[after->address[i]] = 0;
     for (int i = 0;i < writtenCount;i++) { memory[writtenList[i]] = 0;written[writtenList[i]] = 0; }
@@ -202,9 +231,10 @@ int main(int argc,char *argv[]) {
     while (first < argc && argv[first][0] == '-') {
         if (strcmp(argv[first],"-v") == 0) verbose = true;
         if (strcmp(argv[first],"-a") == 0) showAddressErrors = true;
+        if (strcmp(argv[first],"-d") == 0) dumpFile = fopen("build/frames.txt","w");
         first++;
     }
-    if (first >= argc) { printf("harness [-v] [-a] <map.txt> <tests.txt> ...\n");return 1; }
+    if (first >= argc) { printf("harness [-v] [-a] [-d] <map.txt> <tests.txt> ...\n");return 1; }
     CPUInitialiseDecoder();
     int mapErrors = _CheckMap(argv[first++]);
     static char line[65536],name[256];
@@ -224,6 +254,7 @@ int main(int argc,char *argv[]) {
             if (fgets(line,sizeof(line),f) == NULL) break;
             int cycles = atoi(line + 2);
             if (_IsBad(name)) { skipped++;continue; }
+            testName = name;testIsAddressError = ae;
             int r = _RunTest(&before,&after,cycles);
             if (ae) {
                 fAe++;if (r == 0) fAePassed++;
