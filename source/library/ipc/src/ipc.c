@@ -34,7 +34,8 @@
 #include <stdlib.h>
 #include "ipc_module.h"
 
-#define STATUS_KEY      (0x01)                                                      // Status bits : keys, or one held
+#define STATUS_KEY      (0x01)                                                      // Status bits : keys, or one held,
+#define STATUS_SOUND    (0x02)                                                      // sound playing
 #define KEYS_MAX        (16)                                                        // Keys waiting to be read
 #define KEYS_REPLY      (7)                                                         // At most this many in each reply
 #define START_POLLS     (50)                                                        // The start key : a second after
@@ -67,6 +68,7 @@ void IPCReset(void) {
     bitsWanted = 4;bitsHad = 0;in[0] = 0;
     keyCount = keyStart = 0;
     polls = 0;keysRead = 0;
+    IPCSoundStop();
 }
 
 /**
@@ -150,7 +152,7 @@ static void _Command(void) {
     switch (command) {
         case 1:                                                                     // Status
             if (++polls == START_POLLS && startKey >= 0) IPCPressKey(startKey,0);
-            _Reply((keyCount > 0 || keyHeld) ? STATUS_KEY : 0,8);
+            _Reply(((keyCount > 0 || keyHeld) ? STATUS_KEY : 0) | (IPCSoundPlaying() ? STATUS_SOUND : 0),8);
             break;
         case 6:case 7:                                                              // Serial : nothing received.
             _Reply(0,8);
@@ -164,6 +166,12 @@ static void _Command(void) {
             }
             break;
         }
+        case 10:                                                                    // Start a sound (ipc_sound.c)
+            IPCSoundStart(in);
+            break;
+        case 11:                                                                    // Stop it
+            IPCSoundStop();
+            break;
         case 9:                                                                     // KEYROW
             _Reply(keyboard[(in[0] >> 4) & 7],8);
             break;

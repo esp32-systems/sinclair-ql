@@ -21,10 +21,17 @@
 //
 //      A key code is (7 - row) * 8 + column of the QL's matrix.
 //
+//      The QL's joysticks are keys : one is the cursor keys and SPACE, the other F4 (up),
+//      F2 (down), F1 (left), F3 (right) and F5 (fire) (MAME's ql.cpp ; which port is CTL1
+//      isn't confirmed). The first gamepad, and the numeric keypad (8 2 4 6, 7 9 1 3, fire
+//      0 or 5), press the cursor keys and SPACE ; the second gamepad F1-F5. They are in the
+//      matrix (KEYROW) and are sent as keys, as the keyboard's are.
+//
 
 #include "ql_module_local.h"
 #include "keyboard_module.h"
 #include "usb_keycodes.h"
+#include "hid_module.h"
 
 #define WITH_CTRL       (0x100)                                                     // Pressed with CTRL
 #define QL_SHIFT        (0x00)                                                      // The modifier keys' codes
@@ -53,13 +60,42 @@ static const uint16_t keyMap[][2] = {
 
 #define KEYS            (sizeof(keyMap) / sizeof(keyMap[0]))
 
+enum { UP,DOWN,LEFT,RIGHT,FIRE };
+static const uint8_t joystickKeys[2][5] = {
+    { 0x32,0x37,0x31,0x34,0x36 },                                                   // Cursor keys, SPACE
+    { 0x38,0x3B,0x39,0x3C,0x3D },                                                   // F4 F2 F1 F3 F5
+};
+static const uint8_t keypadJoystick[][2] = {                                        // Keypad : directions, as bits
+    { KEY_KP8,1 << UP },{ KEY_KP2,1 << DOWN },{ KEY_KP4,1 << LEFT },{ KEY_KP6,1 << RIGHT },
+    { KEY_KP7,(1 << UP) | (1 << LEFT) },{ KEY_KP9,(1 << UP) | (1 << RIGHT) },
+    { KEY_KP1,(1 << DOWN) | (1 << LEFT) },{ KEY_KP3,(1 << DOWN) | (1 << RIGHT) },
+    { KEY_KP0,1 << FIRE },{ KEY_KP5,1 << FIRE }
+};
+
 static bool wasDown[KEYS];
+static bool joystickWasDown[64];                                                    // The joysticks' keys
+
+/**
+ * @brief      A gamepad's directions and fire, as bits (0 if there is none).
+ */
+static uint8_t _Pad(int player) {
+    HIDGAMEPAD *pad = HIDReadGamepad(player);
+    if (pad == NULL || !pad->connected) return 0;
+    uint8_t bits = 0;
+    if (pad->dy < 0) bits |= 1 << UP;
+    if (pad->dy > 0) bits |= 1 << DOWN;
+    if (pad->dx < 0) bits |= 1 << LEFT;
+    if (pad->dx > 0) bits |= 1 << RIGHT;
+    if (pad->a || pad->b || pad->x || pad->y) bits |= 1 << FIRE;
+    return bits;
+}
 
 /**
  * @brief      Reset : no keys down (one held now is sent again when it is pressed again).
  */
 void QLKeyboardReset(void) {
     for (unsigned i = 0;i < KEYS;i++) wasDown[i] = true;
+    for (int i = 0;i < 64;i++) joystickWasDown[i] = true;
 }
 
 /**
@@ -85,6 +121,22 @@ void QLKeyboardUpdate(void) {
             IPCPressKey(keyMap[i][1] & 0x3F,modifiers | ((keyMap[i][1] & WITH_CTRL) ? IPC_CTRL : 0));
         }
         wasDown[i] = down;
+    }
+    uint8_t sticks[2] = { _Pad(0),_Pad(1) };                                        // The joysticks
+    for (unsigned i = 0;i < sizeof(keypadJoystick) / sizeof(keypadJoystick[0]);i++) {
+        if (KBDIsUSBKeyDown(keypadJoystick[i][0])) sticks[0] |= keypadJoystick[i][1];
+    }
+    bool joystickDown[64] = { false };
+    for (int s = 0;s < 2;s++) {
+        for (int b = 0;b < 5;b++) if (sticks[s] & (1 << b)) joystickDown[joystickKeys[s][b]] = true;
+    }
+    for (int code = 0;code < 64;code++) {
+        if (joystickDown[code]) {
+            rows[7 - (code >> 3)] |= 1 << (code & 7);
+            held = true;
+            if (!joystickWasDown[code]) IPCPressKey(code,modifiers);
+        }
+        joystickWasDown[code] = joystickDown[code];
     }
     IPCSetKeyboard(rows,held);
 }

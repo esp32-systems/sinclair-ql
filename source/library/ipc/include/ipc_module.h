@@ -34,3 +34,8 @@ void IPCSetStartKey(int code);                                                  
 void IPCRestartStartKey(void);                                                      // The ROM has started : time it from now
 int IPCKeysWaiting(void);                                                           // Keys not yet read by the QL
 uint32_t IPCKeysRead(void);                                                         // Keys read since the reset
+void IPCSoundInitialise(void);                                                      // The beeper to the sound part (ipc_sound.c)
+void IPCSoundStart(const uint8_t *parameters);                                      // Command 10's 8 bytes
+void IPCSoundStop(void);
+void IPCSoundFrame(void);                                                           // Each frame
+bool IPCSoundPlaying(void);
