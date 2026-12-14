@@ -146,7 +146,7 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 
 ### 3.8 The rest
 
-- **Sound** : only the IPC's beeper. Made in blocks into the sound part, as the SIDs are.
+- **Sound** : the IPC's beeper, and (step 14) the SSS, the Sampled Sound System of the Q40 / Q60 and SMSQ/E : sampled sound, 20kHz, 8 bit, stereo. Both made in blocks into the sound part, as the SIDs are, and mixed.
 - **Serial** : SER1 is the UEXT connector on the board, a TCP port (`-serial`) on the PC. SER2 later.
 - **The drive menu** (F12, a popup) : the drives, an image or a directory in each, the ROM (JS or Minerva : changing it resets the QL), the speed, the start mode (1, 2 or Ask), reset, reset and run `mdv1_boot`. Over the QL's screen ; the QL stops while it is open ; the commit bottom right.
 - **MDV1_ and MDV2_** (F7 and F8, popups) : choose what is in that drive, an MDV image or a directory on the SD card, without opening the whole drive menu. The QL stops while one is open.
@@ -183,8 +183,9 @@ Each step ends with something that can be seen and checked, and goes in as its o
 11. **Serial** : SER1 on UEXT / TCP.
 12. **The hard drive** : `WIN1_`, a directory on the storage device (section 3.5) : the driver, sub-directories and `MAKE_DIR`, the drive menu, `ql.cfg`, `-win1`. `LOAD`, `SAVE`, `DIR`, `EXEC` and `LRUN` on it, with both ROMs.
 13. **More RAM** : as the Gold Card (a 68000, 24 bit addresses, 2MB) : RAM to $1FFFFF as an option (`ram 896|2048` in `ql.cfg`, the drive menu, `-ram`), 896K staying the default as some software expects a 68008's 1MB. First : does Minerva (then JS) find and use RAM above 1MB without a Gold Card's own ROM ?
-14. **The demos** : in SuperBASIC wherever possible, 68000 assembler only for what SuperBASIC can't do : `helloworld`, keyboard, sound, graphics in mode 4 and mode 8, on `boot.mdv` with a menu. One assembler example (`helloworld`, QDOS traps) shows how it is done.
-15. **The documents** : README table, system.info, gettingstarted, limits, install, library/*.md, scripts/*.md.
+14. **The SSS** : the Sampled Sound System, as SMSQ/E has it (Q40 / Q60, QPC2) : samples queued by QL programs, played at 20kHz in 8 bit stereo, mixed with the beeper. QDOS (JS, Minerva) has no SSS, so the driver ROM provides it, with the same interface as SMSQ/E's, so software written for it works. First : the interface itself, from SMSQ/E's sources and documents. A demo plays a sample.
+15. **The demos** : in SuperBASIC wherever possible, 68000 assembler only for what SuperBASIC can't do : `helloworld`, keyboard, sound, graphics in mode 4 and mode 8, on `boot.mdv` with a menu. One assembler example (`helloworld`, QDOS traps) shows how it is done.
+16. **The documents** : README table, system.info, gettingstarted, limits, install, library/*.md, scripts/*.md.
 
 ## 6. Testing
 
