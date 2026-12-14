@@ -20,8 +20,8 @@
 //
 //      HELLO                       Start : the log is turned off. OK QLCONTROL <version>
 //      BYE                         End : the log is turned on again (also after 10s silence).
-//      STATUS                      OK <paused> <typing> (each 0 or 1 : typing is 0 until
-//                                  the QL can be typed into)
+//      STATUS                      OK <paused> <typing> <ready> (each 0 or 1 : ready is
+//                                  SuperBASIC waiting for a line, F1 / F2 answered)
 //      DIR <dir>                   OK <entries> : each <D or F>:<size>:<name>, comma separated
 //      READ <file> <offset> <n>    OK <data> : up to n bytes (n up to 4096) from offset
 //      WRITE <file> <offset> <data>   Write into an existing file (extending it at its end)
@@ -31,9 +31,14 @@
 //      MKDIR <dir>
 //      PAUSE, RESUME               Stop and start the QL
 //      SHOT <file>                 The display, as a PPM file (1024 x 768) on the storage
-//
-//      The QL's own commands (TYPE, SCREEN, REGS, PEEK, POKE, MOUNT, RESET ...) come with
-//      the machine.
+//      TYPE <text>                 Type it (up to 1024 characters : ASCII, $0A ENTER, $81-$85
+//                                  F1-F5 ... see ql_type.c ; STATUS says when it is done)
+//      SCREEN                      OK <text> : the screen as text, lines ending with $0A
+//      REGS                        OK <d0>..<d7> <a0>..<a7> <pc> <sr> <usp> <ssp>
+//      SETREG <reg> <value>        D0-D7, A0-A7, PC, SR, USP, SSP (A7 is the stack in use)
+//      PEEK <address> <n>          OK <data> : up to 4096 bytes, as the CPU sees them (I/O too)
+//      POKE <address> <data>
+//      RESET                       Reset the QL (as at power on : memory cleared)
 //
 
 #include <string.h>
@@ -41,6 +46,8 @@
 #include "control_module.h"
 #include "storage_module.h"
 #include "display_module.h"
+#include "cpu_module.h"
+#include "ql_module.h"
 
 #define VERSION         (1)
 #define MAX_DATA        (4096)                                                      // Bytes a command or reply carries
@@ -248,6 +255,66 @@ static void _Shot(void) {
 
 // *******************************************************************************************
 //
+//                                      QL commands
+//
+// *******************************************************************************************
+
+static void _Type(void) {
+    int count = _Bytes(1,data,MAX_DATA);
+    if (count < 0) { _Error("text",0);return; }
+    if (!QLTypeText(data,count)) { _Error("can't type that, or too much waiting",0);return; }
+    _Reply("OK");
+}
+
+static void _Screen(void) {
+    static char text[MAX_DATA];
+    int n = QLScreenText(text,sizeof(text));
+    if (n < 0) { _Error("no font in the ROM",0);return; }
+    _Reply("OK ");
+    _AddHex((const uint8_t *)text,n);
+}
+
+static void _Registers(void) {
+    _Reply("OK");
+    for (int i = 0;i < 16;i++) _AddText(" %08X",cpu68k.r[i]);
+    _AddText(" %06X",cpu68k.pc);_AddText(" %04X",CPUGetSR());
+    _AddText(" %08X",CPUGetUSP());_AddText(" %08X",CPUGetSSP());
+}
+
+static void _SetRegister(void) {
+    uint32_t value;
+    if (argumentCount < 3 || !_Number(2,&value)) { _Error("arguments",0);return; }
+    char *r = arguments[1];
+    for (char *p = r;*p != '\0';p++) *p = toupper(*p);
+    if ((r[0] == 'D' || r[0] == 'A') && r[1] >= '0' && r[1] <= '7' && r[2] == '\0') {
+        cpu68k.r[(r[0] == 'A' ? 8 : 0) + r[1] - '0'] = value;
+    }
+    else if (strcmp(r,"PC") == 0) cpu68k.pc = value & 0xFFFFFF;
+    else if (strcmp(r,"SR") == 0) CPUSetSR(value & 0xFFFF);
+    else if (strcmp(r,"USP") == 0) CPUSetStackPointers(value,CPUGetSSP());
+    else if (strcmp(r,"SSP") == 0) CPUSetStackPointers(CPUGetUSP(),value);
+    else { _Error("register",0);return; }
+    _Reply("OK");
+}
+
+static void _Peek(void) {
+    uint32_t address,count;
+    if (!_Number(1,&address) || !_Number(2,&count) || count > MAX_DATA) { _Error("arguments",0);return; }
+    for (uint32_t i = 0;i < count;i++) data[i] = QLRead((address + i) & 0xFFFFF);
+    _Reply("OK ");
+    _AddHex(data,count);
+}
+
+static void _Poke(void) {
+    uint32_t address;
+    int count = _Bytes(2,data,MAX_DATA);
+    if (!_Number(1,&address) || count < 0) { _Error("arguments",0);return; }
+    for (int i = 0;i < count;i++) QLWrite((address + i) & 0xFFFFF,data[i]);
+    _Reply("OK");
+}
+
+// *******************************************************************************************
+//
 //                                      Commands
 //
 // *******************************************************************************************
@@ -271,7 +338,9 @@ static void _Execute(void) {
     } else if (!connected) {                                                        // Anything else first : ignored.
         return;
     } else if (strcmp(word,"BYE") == 0) { _Reply("OK"); }
-    else if (strcmp(word,"STATUS") == 0) { _Reply("OK");_AddText(" %d",paused);_AddText(" %d",0); }
+    else if (strcmp(word,"STATUS") == 0) {
+        _Reply("OK");_AddText(" %d",paused);_AddText(" %d",QLIsTyping());_AddText(" %d",QLIsReady());
+    }
     else if (strcmp(word,"DIR") == 0) _Dir();
     else if (strcmp(word,"READ") == 0) _Read();
     else if (strcmp(word,"WRITE") == 0) _Write();
@@ -280,6 +349,13 @@ static void _Execute(void) {
     else if (strcmp(word,"MKDIR") == 0) _NameCommand(FSCreateDirectory,"mkdir");
     else if (strcmp(word,"RENAME") == 0) _Rename();
     else if (strcmp(word,"SHOT") == 0) _Shot();
+    else if (strcmp(word,"TYPE") == 0) _Type();
+    else if (strcmp(word,"SCREEN") == 0) _Screen();
+    else if (strcmp(word,"REGS") == 0) _Registers();
+    else if (strcmp(word,"SETREG") == 0) _SetRegister();
+    else if (strcmp(word,"PEEK") == 0) _Peek();
+    else if (strcmp(word,"POKE") == 0) _Poke();
+    else if (strcmp(word,"RESET") == 0) { QLReset();_Reply("OK"); }
     else if (strcmp(word,"PAUSE") == 0) { paused = true;_Reply("OK"); }
     else if (strcmp(word,"RESUME") == 0) { paused = false;_Reply("OK"); }
     else _Error("unknown command",0);

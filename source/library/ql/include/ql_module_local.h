@@ -18,4 +18,6 @@ uint8_t QLIORead(uint32_t address);                                             
 void QLIOWrite(uint32_t address,uint8_t data);
 void QLStarted(void);
 void QLKeyboardReset(void);                                                         // ql_keyboard.c
-void QLKeyboardUpdate(void);                                                        // Each frame                                                               // The ROM has taken a frame interrupt
+void QLKeyboardUpdate(void);
+void QLTypeReset(void);                                                             // ql_type.c
+void QLTypeUpdate(void);                                                            // Each frame                                                        // Each frame                                                               // The ROM has taken a frame interrupt

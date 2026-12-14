@@ -14,8 +14,9 @@
 #       runtime's TCP port (make run ARGS=-control). The board's log is off while it does.
 #
 #       Files on the storage (SD card) can be listed, copied, renamed and deleted, the
-#       display saved, and the QL paused and resumed. Typing, the screen as text, the CPU's
-#       registers and memory, the drives and reset come with the machine (step 6 of the plan).
+#       display saved, text typed, the screen read as text, the CPU's registers and memory
+#       looked at and changed, and the QL reset, paused and resumed. The drives come with
+#       step 7 and 8 of the plan.
 #
 #       Run with no arguments, or -h, for the commands. Needs pyserial for the board.
 #
@@ -198,6 +199,39 @@ class Storage:
 
 # *******************************************************************************************
 #
+#                                   Typing and the screen
+#
+# *******************************************************************************************
+
+SPECIAL_KEYS = {
+    "enter":0x0A,"return":0x0A,"tab":0x09,"esc":0x1B,"del":0x08,
+    "f1":0x81,"f2":0x82,"f3":0x83,"f4":0x84,"f5":0x85,
+    "up":0x86,"down":0x87,"left":0x88,"right":0x89,"break":0x8A
+}
+
+def TypeBytes(text):
+    out = bytearray()
+    for part in re.split(r"(\{[a-z0-9]+\})",text.replace("\\n","\n")):
+        if part.startswith("{") and part.endswith("}") and part[1:-1].lower() in SPECIAL_KEYS:
+            out.append(SPECIAL_KEYS[part[1:-1].lower()])
+            continue
+        for c in part:
+            if c == "\n":
+                out.append(0x0A)
+            elif c == "\u00a3":                                                # £ is the QL's $60.
+                out.append(0x60)
+            elif " " <= c <= "~":
+                out.append(ord(c))
+            else:
+                raise ControlError("Can't type {0!r}".format(c))
+    return bytes(out)
+
+def ScreenText(reply):
+    text = bytes.fromhex(reply.strip()).decode("latin-1").replace("`","\u00a3")
+    return text.rstrip("\n").split("\n") if text else []
+
+# *******************************************************************************************
+#
 #                                           Commands
 #
 # *******************************************************************************************
@@ -216,6 +250,50 @@ class Controller:
         self.link = link
         self.storage = Storage(link)
 
+    def Status(self):                                                           # paused, typing, ready
+        return [w == "1" for w in self.link.Command("STATUS").split()]
+
+    def Type(self,text,wait = False,timeout = 30):
+        data = TypeBytes(text)
+        for start in range(0,len(data),512):
+            end = time.time() + timeout
+            while True:                                                         # Room for it : waits for the last.
+                try:
+                    self.link.Command("TYPE",Hex(data[start:start+512]))
+                    break
+                except ControlError:
+                    if time.time() > end:
+                        raise
+                    time.sleep(0.05)
+        if wait:
+            self.WaitReady(timeout)
+
+    def WaitReady(self,timeout = 30):                                           # Ready, and the screen still
+        end = time.time() + timeout
+        last = None
+        while time.time() < end:
+            time.sleep(0.2)
+            if not self.Status()[2]:
+                last = None
+                continue
+            lines = ScreenText(self.link.Command("SCREEN"))
+            if lines == last:
+                return
+            last = lines
+        raise ControlError("The QL did not become ready (F1 or F2 answered, SuperBASIC waiting)")
+
+def Number(text):
+    text = text.strip().lower()
+    if text.startswith("$"):
+        return int(text[1:],16)
+    if text.startswith("0x"):
+        return int(text[2:],16)
+    if text.startswith("#"):
+        return int(text[1:])
+    return int(text,16)
+
+REGISTERS = ["D0","D1","D2","D3","D4","D5","D6","D7","A0","A1","A2","A3","A4","A5","A6","A7","PC","SR","USP","SSP"]
+
 def Main():
     parser = argparse.ArgumentParser(description = "Control the QL emulator, on the board or in the runtime.",
         formatter_class = argparse.RawDescriptionHelpFormatter,
@@ -227,23 +305,47 @@ def Main():
   mv <old> <new>                rename a file
   mkdir <dir>                   make a directory
 
+  ready                         exit status 0 if SuperBASIC is waiting for a line (F1 or F2
+                                answered), 1 if not : -w waits for it
+  type <text>                   type text : \\n or {enter} is ENTER ; {f1}-{f5} {up} {down}
+                                {left} {right} {esc} {tab} {del} {break} are keys. -w waits
+                                until it is ready again
+  screen                        show the screen as text (the ROM's font, CSIZE 0,0)
   shot [local]                  the display, as a PPM file (default shot.ppm)
-  pause / resume                stop and start the QL""")
+  regs [reg=value ...]          show the CPU's registers, or change them (D0-D7 A0-A7 PC
+                                SR USP SSP)
+  peek <address> [count]        show memory, as the CPU sees it
+  poke <address> <byte> ...     change memory
+  reset                         reset the QL
+  pause / resume                stop and start the QL
+
+numbers are hex ($ or 0x may go before them, # for decimal).""")
     parser.add_argument("--port",help = "the board's port (default {0}), or tcp:host:port".format(DEFAULT_PORT))
     parser.add_argument("-r","--runtime",action = "store_true",help = "the runtime, at " + RUNTIME_PORT)
+    parser.add_argument("-w","--wait",action = "store_true",help = "type, ready : wait until ready")
+    parser.add_argument("-t","--timeout",type = float,default = 30,help = "seconds to wait to be ready")
     parser.add_argument("-v","--verbose",action = "store_true",help = "show the commands sent")
     parser.add_argument("command",nargs = argparse.REMAINDER)
     args = parser.parse_args()
+    words = args.command[1:]                                                    # -w and -t after the command too.
+    args.command = args.command[:1]
+    while words:
+        w = words.pop(0)
+        if w in ("-w","--wait"):
+            args.wait = True
+        elif w in ("-t","--timeout") and words:
+            args.timeout = float(words.pop(0))
+        else:
+            args.command.append(w)
     if not args.command:
         parser.print_help()
         return 0
     port = args.port or (RUNTIME_PORT if args.runtime else DEFAULT_PORT)
     link = Link(port,args.verbose)
     try:
-        Run(Controller(link),args.command,args)
+        return Run(Controller(link),args.command,args) or 0
     finally:
         link.Close()
-    return 0
 
 def Need(words,low,high,usage):
     if not low <= len(words) <= high:
@@ -285,6 +387,51 @@ def Run(c,words,args):
         storage.Delete("shot.ppm")
         open(local,"wb").write(data)
         print("{0} : {1} bytes".format(local,len(data)))
+    elif command == "ready":
+        Need(words,0,0,"ready")
+        if args.wait:
+            c.WaitReady(args.timeout)
+        return 0 if c.Status()[2] else 1
+    elif command == "type":
+        Need(words,1,999,"type <text>")
+        c.Type(" ".join(words),args.wait,args.timeout)
+    elif command == "screen":
+        Need(words,0,0,"screen")
+        for line in ScreenText(c.link.Command("SCREEN")):
+            print(line)
+    elif command == "regs":
+        for setting in words:
+            if "=" not in setting:
+                raise ControlError("usage : regs [reg=value ...]")
+            reg,value = setting.split("=",1)
+            if reg.upper() not in REGISTERS:
+                raise ControlError("No register {0}".format(reg))
+            c.link.Command("SETREG",reg.upper(),"{0:X}".format(Number(value)))
+        values = c.link.Command("REGS").split()
+        for row in range(0,16,4):
+            print("  ".join("{0}={1}".format(REGISTERS[i],values[i]) for i in range(row,row + 4)))
+        sr = int(values[17],16)
+        flags = "".join(f if sr & b else "-" for f,b in zip("TSXNZVC",[0x8000,0x2000,16,8,4,2,1]))
+        print("PC={0}  SR={1} {2} I{3}  USP={4}  SSP={5}".format(values[16],values[17],flags,(sr >> 8) & 7,values[18],values[19]))
+    elif command == "peek":
+        Need(words,1,2,"peek <address> [count]")
+        address = Number(words[0])
+        count = Number(words[1]) if len(words) > 1 else 0x40
+        data = b""
+        while len(data) < count:
+            n = min(CHUNK,count - len(data))
+            data += bytes.fromhex(c.link.Command("PEEK","{0:X}".format(address + len(data)),"{0:X}".format(n)))
+        for i in range(0,len(data),16):
+            row = data[i:i+16]
+            text = "".join(chr(b) if 0x20 <= b < 0x7F else "." for b in row)
+            print("{0:06X}  {1:<48} {2}".format(address + i," ".join("{0:02X}".format(b) for b in row),text))
+    elif command == "poke":
+        Need(words,2,999,"poke <address> <byte> ...")
+        data = bytes(Number(w) & 0xFF for w in words[1:])
+        c.link.Command("POKE","{0:X}".format(Number(words[0])),Hex(data))
+    elif command == "reset":
+        Need(words,0,0,"reset")
+        c.link.Command("RESET")
     elif command == "pause":
         c.link.Command("PAUSE")
     elif command == "resume":
