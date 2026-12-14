@@ -10,22 +10,26 @@ Written 14th December 2026. The plan is `documents/plan.md` ; its order of work 
 | 5 | The debugger (F10), always in the `ql` app | PR #9, merged |
 | - | The display at 1024 x 768 60Hz, the QL at its 4:3 shape | PR #10, merged |
 | 6 | `control.py` : type, screen (font matching), ready, regs, peek, poke, reset | PR #11 |
-| 7 | The driver ROM and the drives : directories and MDV images | PR #12 (this) |
+| 7 | The driver ROM and the drives : directories and MDV images | PR #12, merged |
+| 8 | The drive menu (F12), the MDV1_ / MDV2_ popups (F7 / F8), `ql.cfg` ; MDV images from other tools | pull request (this) |
 
-## Step 7, as it stands
+## Step 8, as it stands
 
-- `source/rom/driver.asm`, assembled by Alfred Arnold's AS (`asl`, `p2bin`, installed in /usr/local/bin) in `source/apps/ql/Makefile`, made C by `bin2c.py` (`driver_rom.c`, not committed). vasm is not available. `main.c` puts it at $C000 with `QLSetCartridge()`.
-- `ql_device.c` (the traps : open, I/O, close, format ; `QLMount`), `ql_directory.c`, `ql_mdv.c`. See `documents/library/drives.md`.
-- `-mdv1 <name>` ... `-mdv8` on the PC. MDV1_ is `default` if there is one, else `boot.mdv`.
-- `control.py` : `mount`, `umount`, `drives`, `mdv ls|get|put|rm|new`. `source/scripts/makemdv.py` makes, lists and extracts images.
-- Checked on the PC (Minerva and JS) : boot from `mdv1_boot`, LOAD, SAVE, LRUN, DIR, COPY, DELETE, EXEC, SEXEC (XTcc trailer), OPEN_NEW / INPUT, FORMAT of a new image ; images written checked by `makemdv.py` (checksums, map). The board builds and runs it.
+- `ql_drivemenu.c` : F12, the drives, ROM (resets), speed (7.5MHz / unlimited), start mode (Ask / 1 / 2), reset. F7 / F8 : the file list for MDV1_ / MDV2_. Drawn with the ROM's font (`QLFontAddress()`), redrawn only after a key. Not opened while the debugger is showing.
+- `ql_config.c` : `ql.cfg` read at start (then the command line overrides it), written at each change in the menu. `QLSetRom()` changes the ROM. `-minerva` added.
+- Checked on the PC, headless : `ql.cfg` chooses the ROM, the start key and the drives ; `-minerva`, `-mdv2` override it.
+- **Not yet checked** : the menu itself on screen (no key injection here).
+- MDV images : a file's header from its own block 0 (Psion's directories have type 0) ; sectors with a bad header checksum but a good block header checksum ; byte swapped images. Of `software/mdvs`, all but `Mdv*Dump` ones (pi, urql, ql_pawn_*) and asimov now read. pitman, qstar, crazy, crazy2 and picole need Toolkit II (`TK2_EXT`, `LRESPR`, `EW`), which needs the cartridge port the driver ROM is in.
+- On the board : Quill (`quill.mdv`, its boot changed to `MDV=1` ; `software/mdvs/psion/quill.mdv` replaced) boots from MDV1_ with JS, from `ql.cfg` at power on.
+- Decided : the driver ROM stays at $C000. JS doesn't look for a ROM at $10000 (only $C000, then $C0000 up), Minerva does.
 
 ## To do next
 
-1. **MDV1_'s fallback** : `main.c` mounts `boot.mdv` even when it isn't on the storage (QLMount doesn't need an image to exist, so FORMAT can make one). Only mount it if it is there (FSOpen it first). This edit was about to be made.
-2. **Step 7 on the board** : make a directory (`control.py mkdir`, `put`), `mount 1` it, `{f1}`, LOAD / SAVE / EXEC / DIR an image. Not yet done : the board's SD card has no `default` directory.
-3. **Step 8** : the drive menu (F12, from the C65's `c65_diskmenu.c`), the MDV1_ / MDV2_ popups (F7 / F8), `ql.cfg` (ROM, speed, start mode 1/2/Ask, drives), `MOUNT`.
-4. Not done in step 7 : DIR of a subdirectory alone (`dir mdv1_games_` lists the whole drive) ; FS.RENAM is only reachable from programs (neither ROM has RENAME).
+1. Check the menu on the PC's window and on the board.
+2. Toolkit II : where to put `tk2.rom` with the driver ROM in the cartridge port.
+3. **Step 7 on the board** : make a directory (`control.py mkdir`, `put`), `mount 1` it, `{f1}`, LOAD / SAVE / EXEC / DIR an image.
+4. **`MOUNT`** : a SuperBASIC keyword in the driver ROM (the rest of step 8).
+5. Not done in step 7 : DIR of a subdirectory alone (`dir mdv1_games_` lists the whole drive) ; FS.RENAM is only reachable from programs (neither ROM has RENAME).
 
 ## Notes
 

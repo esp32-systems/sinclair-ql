@@ -1,10 +1,42 @@
 # The drives : MDV1_ to MDV8_
 
-`source/library/ql` : `ql_device.c` (the driver), `ql_directory.c` (a directory as a drive), `ql_mdv.c` (an MDV image as a drive).
+`source/library/ql` : `ql_device.c` (the driver), `ql_directory.c` (a directory as a drive), `ql_mdv.c` (an MDV image as a drive), `ql_drivemenu.c` (the drive menu), `ql_config.c` (`ql.cfg`).
 
 Each drive holds a **directory** on the storage (the SD card, or `source/runtime/storage` on the PC), an **MDV image** (a name ending `.mdv`), or nothing. QDOS sees them all as microdrives : `LOAD mdv1_prog_bas`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `COPY`, `DELETE`, `FORMAT`, `OPEN_IN` / `OPEN_NEW` and the rest work on them, with either ROM. The QL's own microdrive hardware isn't emulated : the ROM's driver finds no cartridges.
 
-At start up MDV1_ is the `default` directory, or `boot.mdv`, if there is one, so `mdv1_boot` runs. On the PC, `-mdv1 <name>` ... `-mdv8 <name>` choose. `control.py mount`, `umount` and `drives` change them while the QL runs. The drive menu (F12) and the MDV1_ / MDV2_ popups (F7 / F8) come next.
+At start up the drives are those in `ql.cfg`. Without it, MDV1_ is the `default` directory, or `boot.mdv`, if there is one, so `mdv1_boot` runs. On the PC, `-mdv1 <name>` ... `-mdv8 <name>` choose for that run. `control.py mount`, `umount` and `drives` change them while the QL runs.
+
+## The drive menu
+
+F12 opens the drive menu over the QL's screen. The QL stops while it is open.
+
+| Item | |
+| --- | --- |
+| MDV1_ ... MDV8_ | What is in each drive. ENTER chooses one, DELETE empties it. |
+| ROM | Minerva or JS. Changing it resets the QL. (With `-rom`, it can't be changed.) |
+| Speed | 7.5MHz (the QL's own) or unlimited (flat out). |
+| Start | What answers the F1 / F2 question at start up : Ask (the QL waits for a key), 1 (F1, monitor) or 2 (F2, TV). |
+| Reset | Reset the QL : it runs `mdv1_boot` if there is one. R does it too. |
+
+ESC or F12 closes it. Choosing a drive lists the directories and `.mdv` images on the storage, from where that drive is. `(this directory)` puts the directory shown in the drive, `(empty)` empties it, ENTER on a directory goes into it, ESC goes back.
+
+F7 and F8 open that list for MDV1_ and MDV2_ alone. ESC closes it.
+
+The commit the emulator was built from is in the frame, bottom right.
+
+## ql.cfg
+
+Every change made in the drive menu is written to `ql.cfg`, on the storage, and used at the next start :
+
+```
+rom minerva             minerva or js
+speed 7.5               7.5 or unlimited
+start ask               ask, monitor or tv
+mdv1 default            what is in each drive (a drive not named is empty)
+mdv2 games/arcade.mdv
+```
+
+The command line's `-js`, `-minerva`, `-fast`, `-monitor`, `-tv` and `-mdv1` ... `-mdv8` change these for that run only. They are written to `ql.cfg` only if the drive menu then changes something.
 
 ## The driver ROM
 
@@ -36,6 +68,10 @@ Open keys : old (exclusive or shared), new, overwrite, a directory ; and delete.
 ## An MDV image
 
 The usual 174930 byte format, a cartridge's tape : 255 records of 686 bytes, each a sector (a header with its number and the medium's name ; a block header with its file and block ; 512 bytes of data ; checksums) or unformatted tape. The layout is at the top of `ql_mdv.c`. Sector 0 holds the map (each sector's file and block). File 0 is the directory.
+
+A file's header (its type and data space, for `EXEC`) is read from the file's own first 64 bytes, as QDOS's driver reads it, not from the directory's copy : some cartridges (Psion's) have type 0 in the directory for every file.
+
+Images made by other tools are read too : those with every sector header checksum wrong (a sector is taken if its header or its block header checksum is good), and those with their bytes swapped in pairs (read, and written back, swapped). `Mdv*Dump` images are not read.
 
 The image is read whole into memory when first used, changed there, and written back to the storage when a file written to is closed, or one is deleted or renamed. `FORMAT mdvN_name` makes a new image (255 sectors), the image file too if it isn't there.
 

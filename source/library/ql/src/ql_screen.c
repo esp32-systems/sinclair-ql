@@ -114,6 +114,14 @@ static bool _FindFont(void) {
 }
 
 /**
+ * @return     Where the ROM's font is ($1F, $60, then 9 bytes a character), 0 if there is
+ *             none : for the drive menu.
+ */
+uint32_t QLFontAddress(void) {
+    return _FindFont() ? fontAddress : 0;
+}
+
+/**
  * @return     The character with those bits, 0 if none.
  */
 static uint8_t _FindGlyph(uint64_t bits) {

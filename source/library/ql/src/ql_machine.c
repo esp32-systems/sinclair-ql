@@ -166,6 +166,16 @@ bool QLInitialise(const uint8_t *romImage) {
 }
 
 /**
+ * @brief      Change the ROM (the drive menu), and reset.
+ *
+ * @param[in]  romImage  The 48K ROM
+ */
+void QLSetRom(const uint8_t *romImage) {
+    memcpy(rom,romImage,QL_ROM_SIZE);
+    QLReset();
+}
+
+/**
  * @brief      A ROM in the cartridge port ($C000-$FFFF) : the driver ROM. QDOS starts it
  *             at the next reset.
  *

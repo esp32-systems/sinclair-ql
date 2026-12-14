@@ -31,6 +31,7 @@
 
 bool QLInitialise(const uint8_t *rom);                                              // The machine, reset (rom : 48K)
 void QLReset(void);
+void QLSetRom(const uint8_t *rom);                                                   // Another ROM (48K), and reset
 void QLSetCartridge(const uint8_t *data,uint32_t size);                             // A ROM at $C000 (the drives)
 bool QLRunScanline(void);                                                           // true at the end of a frame
 void QLRunFrame(void);                                                              // A frame (1/50s)
@@ -51,3 +52,22 @@ bool QLTypeText(const uint8_t *text,int count);                                 
 bool QLIsTyping(void);                                                              // ENTER, $81-$85 F1-F5 ...
 bool QLIsReady(void);                                                               // SuperBASIC waiting for a line
 int QLScreenText(char *buffer,int size);                                            // The screen as text (ql_screen.c)
+
+#define QL_START_ASK        (0)                                                     // The start mode : the QL waits for
+#define QL_START_MONITOR    (1)                                                     // F1 or F2, or it is pressed
+#define QL_START_TV         (2)
+#define QL_PATH_MAX         (128)                                                   // (The storage's FS_MAXFILENAMESIZE)
+
+typedef struct _QLConfig {                                                          // The settings (ql.cfg)
+    bool js;                                                                        // The JS ROM, not Minerva
+    bool fast;                                                                      // Flat out
+    int start;                                                                      // QL_START_...
+    bool found;                                                                     // ql.cfg was there
+    char drives[QL_DRIVES][QL_PATH_MAX + 1];                                        // What is in each, "" nothing
+} QLCONFIG;
+
+extern QLCONFIG qlConfig;
+bool QLConfigLoad(void);                                                            // ql.cfg into qlConfig (ql_config.c)
+bool QLConfigSave(void);                                                            // qlConfig, and the drives, to ql.cfg
+void QLDriveMenuSetRoms(const uint8_t *minerva,const uint8_t *js);                  // The ROMs it can choose (NULL : -rom)
+bool QLDriveMenuUpdate(void);                                                       // F12, F7, F8 : true if one is open
