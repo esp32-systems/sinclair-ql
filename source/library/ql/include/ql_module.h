@@ -31,6 +31,7 @@
 
 bool QLInitialise(const uint8_t *rom);                                              // The machine, reset (rom : 48K)
 void QLReset(void);
+void QLSetCartridge(const uint8_t *data,uint32_t size);                             // A ROM at $C000 (the drives)
 bool QLRunScanline(void);                                                           // true at the end of a frame
 void QLRunFrame(void);                                                              // A frame (1/50s)
 extern uint64_t qlTimeCPU,qlTimeVideo;                                              // Microseconds in each (QLRunScanline)
@@ -42,6 +43,10 @@ bool QLIsRunningFast(void);                                                     
 bool QLIsStarting(void);                                                            // The RAM test : until the first frame
                                                                                     // interrupt is acknowledged
 uint32_t QLLocalTime(void);                                                         // The time now, for the clock
+#define QL_DRIVES           (8)                                                     // MDV1_ to MDV8_
+bool QLMount(int drive,const char *path);                                           // A directory or .mdv image, "" none
+const char *QLGetMount(int drive);
+bool QLDriveInUse(int drive);                                                       // A file open on it
 bool QLTypeText(const uint8_t *text,int count);                                     // Type (ql_type.c) : ASCII, $0A
 bool QLIsTyping(void);                                                              // ENTER, $81-$85 F1-F5 ...
 bool QLIsReady(void);                                                               // SuperBASIC waiting for a line

@@ -24,6 +24,8 @@
 # *******************************************************************************************
 
 import argparse,os,re,socket,sys,time
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import makemdv
 
 DEFAULT_PORT = "COM3" if os.name == "nt" else "/dev/ttyACM0"
 RUNTIME_PORT = "tcp:localhost:6565"
@@ -250,6 +252,21 @@ class Controller:
         self.link = link
         self.storage = Storage(link)
 
+    def Where(self,drive):                                                      # What is in a drive, "" nothing
+        return bytes.fromhex(self.link.Command("DRIVE",drive).strip()).decode("latin-1")
+
+    def Image(self,name):                                                       # An MDV image on the storage
+        try:
+            return makemdv.MDVImage(self.storage.ReadAll(name))
+        except makemdv.MDVError as e:
+            raise ControlError("{0} : {1}".format(name,e))
+
+    def SaveImage(self,name,image):                                             # Written back ; a drive using it
+        self.storage.WriteAll(name,image.Bytes())                               # reads it again.
+        for drive in range(8):
+            if self.Where(drive).lstrip("/") == name.lstrip("/"):
+                self.link.Command("MOUNT",drive,Name(name))
+
     def Status(self):                                                           # paused, typing, ready
         return [w == "1" for w in self.link.Command("STATUS").split()]
 
@@ -304,6 +321,18 @@ def Main():
   rm <file>                     delete a file, or an empty directory
   mv <old> <new>                rename a file
   mkdir <dir>                   make a directory
+
+  mdv ls <image>                list an MDV image on the storage
+  mdv get <image> <name> [local]   copy a file from an MDV image (an executable gets
+                                its XTcc trailer)
+  mdv put <image> <local> [name]   copy a file to an MDV image (hello.bas is hello_bas)
+  mdv rm <image> <name>         delete a file on an MDV image
+  mdv new <image> [medium]      a new, empty, MDV image
+
+  mount <drive> <dir|image>     drive 1-8 is MDV1_-MDV8_ : a directory or an MDV image
+                                (.mdv) on the storage
+  umount <drive>                empty a drive
+  drives                        what is in each drive
 
   ready                         exit status 0 if SuperBASIC is waiting for a line (F1 or F2
                                 answered), 1 if not : -w waits for it
@@ -387,6 +416,18 @@ def Run(c,words,args):
         storage.Delete("shot.ppm")
         open(local,"wb").write(data)
         print("{0} : {1} bytes".format(local,len(data)))
+    elif command == "mdv":
+        MDVCommand(c,words)
+    elif command in ("mount","umount"):
+        Need(words,1 if command == "umount" else 2,1 if command == "umount" else 2,
+             "umount <drive>" if command == "umount" else "mount <drive> <dir|image>")
+        drive = int(words[0]) - 1
+        if not 0 <= drive < 8:
+            raise ControlError("Drives are 1-8")
+        c.link.Command("MOUNT",drive,*([Name(words[1])] if command == "mount" else []))
+    elif command == "drives":
+        for drive in range(8):
+            print("MDV{0}_ : {1}".format(drive + 1,c.Where(drive) or "-"))
     elif command == "ready":
         Need(words,0,0,"ready")
         if args.wait:
@@ -438,6 +479,42 @@ def Run(c,words,args):
         c.link.Command("RESUME")
     else:
         raise ControlError("Unknown command {0} (-h for the commands)".format(command))
+
+def MDVCommand(c,words):
+    if not words:
+        raise ControlError("usage : mdv ls|get|put|rm|new <image> ...")
+    command,words = words[0].lower(),words[1:]
+    if command == "new":
+        Need(words,1,2,"mdv new <image> [medium]")
+        medium = words[1] if len(words) > 1 else os.path.splitext(os.path.basename(words[0]))[0]
+        c.SaveImage(words[0],makemdv.MDVImage(medium = medium))
+        return
+    Need(words,1,3,"mdv {0} <image> ...".format(command))
+    image = c.Image(words[0])
+    try:
+        if command == "ls":
+            empty,good = image.Sectors()
+            print("{0}  {1}/{2} sectors".format(image.Medium(),empty,good))
+            for name,length,type,dataSpace in image.Files():
+                print("{0:>8}  {1}{2}".format(length,name,"  (executable, data space {0})".format(dataSpace) if type == 1 else ""))
+        elif command == "get":
+            Need(words,2,3,"mdv get <image> <name> [local]")
+            data = makemdv.GetData(image,words[1])
+            local = words[2] if len(words) > 2 else words[1]
+            open(local,"wb").write(data)
+            print("{0} : {1} bytes".format(local,len(data)))
+        elif command == "put":
+            Need(words,2,3,"mdv put <image> <local> [name]")
+            makemdv.PutFile(image,words[1],words[2] if len(words) > 2 else None)
+            c.SaveImage(words[0],image)
+        elif command == "rm":
+            Need(words,2,2,"mdv rm <image> <name>")
+            image.Delete(words[1])
+            c.SaveImage(words[0],image)
+        else:
+            raise ControlError("Unknown mdv command {0}".format(command))
+    except makemdv.MDVError as e:
+        raise ControlError(str(e))
 
 if __name__ == "__main__":
     try:

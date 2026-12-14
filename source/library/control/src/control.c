@@ -39,6 +39,9 @@
 //      PEEK <address> <n>          OK <data> : up to 4096 bytes, as the CPU sees them (I/O too)
 //      POKE <address> <data>
 //      RESET                       Reset the QL (as at power on : memory cleared)
+//      MOUNT <drive> [<name>]      Drive 0-7 (MDV1_-MDV8_) : a directory or MDV image (.mdv) on
+//                                  the storage, or nothing
+//      DRIVE <drive>               OK <name> : what is in it (nothing : OK and no name)
 //
 
 #include <string.h>
@@ -297,6 +300,22 @@ static void _SetRegister(void) {
     _Reply("OK");
 }
 
+static void _Mount(void) {
+    uint32_t drive;
+    char name[FS_MAXFILENAMESIZE+1] = "";
+    if (!_Number(1,&drive) || drive >= QL_DRIVES || (argumentCount > 2 && !_Name(2,name))) { _Error("arguments",0);return; }
+    if (!QLMount(drive,name)) { _Error("not a directory or MDV image",0);return; }
+    _Reply("OK");
+}
+
+static void _Drive(void) {
+    uint32_t drive;
+    if (!_Number(1,&drive) || drive >= QL_DRIVES) { _Error("drive",0);return; }
+    const char *name = QLGetMount(drive);
+    _Reply("OK ");
+    _AddHex((const uint8_t *)name,strlen(name));
+}
+
 static void _Peek(void) {
     uint32_t address,count;
     if (!_Number(1,&address) || !_Number(2,&count) || count > MAX_DATA) { _Error("arguments",0);return; }
@@ -356,6 +375,8 @@ static void _Execute(void) {
     else if (strcmp(word,"PEEK") == 0) _Peek();
     else if (strcmp(word,"POKE") == 0) _Poke();
     else if (strcmp(word,"RESET") == 0) { QLReset();_Reply("OK"); }
+    else if (strcmp(word,"MOUNT") == 0) _Mount();
+    else if (strcmp(word,"DRIVE") == 0) _Drive();
     else if (strcmp(word,"PAUSE") == 0) { paused = true;_Reply("OK"); }
     else if (strcmp(word,"RESUME") == 0) { paused = false;_Reply("OK"); }
     else _Error("unknown command",0);

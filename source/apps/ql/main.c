@@ -17,6 +17,9 @@
 //          -fast               Run flat out
 //          -monitor            Answer the start up question with F1 (monitor)
 //          -tv                 Answer it with F2 (TV). Without either, it waits for a key.
+//          -mdv1 <name> ...    What is in MDV1_ (to -mdv8) : a directory on the storage, or
+//                              an MDV image (.mdv). MDV1_ is "default" (or "boot.mdv") if
+//                              there is one.
 //
 
 #include "qlpc.h"
@@ -27,12 +30,15 @@
 
 extern const uint8_t minervaRom[],jsRom[];                                          // minerva_rom.c, js_rom.c : made from
 extern const uint32_t minervaRom_size,jsRom_size;                                   // the ROMs in documents/
+extern const uint8_t driverRom[];                                                   // driver_rom.c : source/rom/driver.asm
+extern const uint32_t driverRom_size;
 
 #define FRAME_US        (20000)                                                     // 50 frames a second
 
 static const char *romFile = NULL;
 static bool useJS = false,fastOption = false;
 static int startKey = -1;                                                           // F1 or F2 for the start up question
+static const char *mounts[QL_DRIVES];                                               // -mdv1 ... -mdv8
 
 /**
  * @brief      Read the command line (the runtime's ; the board has none).
@@ -45,6 +51,9 @@ static void _Options(void) {
         if (strcmp(option,"-monitor") == 0) startKey = QL_KEY_F1;
         if (strcmp(option,"-tv") == 0) startKey = QL_KEY_F2;
         if (value != NULL && strcmp(option,"-rom") == 0) romFile = value;
+        if (value != NULL && strncmp(option,"-mdv",4) == 0 && option[4] >= '1' && option[4] <= '8' && option[5] == '\0') {
+            mounts[option[4] - '1'] = value;
+        }
     }
 }
 
@@ -86,6 +95,15 @@ int MAINPROGRAM(void) {
         while (COMAppRunning()) COMUpdate();
         return 1;
     }
+    QLSetCartridge(driverRom,driverRom_size);                                       // The drives
+    if (mounts[0] == NULL && !QLMount(0,"default")) {                               // MDV1_ : default, or boot.mdv
+        int32_t h = FSOpen("boot.mdv");
+        if (h >= 0) { FSClose(h);QLMount(0,"boot.mdv"); }
+    }
+    for (int d = 0;d < QL_DRIVES;d++) {
+        if (mounts[d] != NULL && !QLMount(d,mounts[d])) LOG("MDV%d_ : %s is not there",d + 1,mounts[d]);
+    }
+    for (int d = 0;d < QL_DRIVES;d++) if (QLGetMount(d)[0] != '\0') LOG("MDV%d_ : %s",d + 1,QLGetMount(d));
     QLSetFast(fastOption);
     IPCSetStartKey(startKey);                                                       // F1 or F2 (-1, none) when starting
     LOG("QL running at $%06X, the %s ROM",(unsigned)cpu68k.pc,romFile != NULL ? romFile : (useJS ? "JS" : "Minerva"));

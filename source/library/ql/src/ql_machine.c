@@ -25,7 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include "ql_module_local.h"
+#include "ql_drive.h"
 #ifndef RUNTIME
 #include "esp_heap_caps.h"
 #endif
@@ -166,6 +166,18 @@ bool QLInitialise(const uint8_t *romImage) {
 }
 
 /**
+ * @brief      A ROM in the cartridge port ($C000-$FFFF) : the driver ROM. QDOS starts it
+ *             at the next reset.
+ *
+ * @param[in]  data  The ROM
+ * @param[in]  size  Its size (16K at most)
+ */
+void QLSetCartridge(const uint8_t *data,uint32_t size) {
+    memset(rom + 0xC000,0,0x4000);
+    memcpy(rom + 0xC000,data,size < 0x4000 ? size : 0x4000);
+}
+
+/**
  * @brief      Reset the machine : the RAM is cleared, as at power on.
  */
 void QLReset(void) {
@@ -174,6 +186,7 @@ void QLReset(void) {
     ZX8301Reset();
     ZX8302Reset();
     IPCReset();
+    QLDeviceReset();
     QLKeyboardReset();
     QLTypeReset();
     line = cyclesOver = 0;
