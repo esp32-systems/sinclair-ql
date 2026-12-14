@@ -33,6 +33,7 @@ bool QLInitialise(const uint8_t *rom);                                          
 void QLReset(void);
 void QLSetRom(const uint8_t *rom);                                                   // Another ROM (48K), and reset
 void QLSetCartridge(const uint8_t *data,uint32_t size);                             // A ROM at $C000 (the drives)
+void QLSetToolkit(const uint8_t *data,uint32_t size);                               // Toolkit II (NULL none), at start up
 bool QLRunScanline(void);                                                           // true at the end of a frame
 void QLRunFrame(void);                                                              // A frame (1/50s)
 extern uint64_t qlTimeCPU,qlTimeVideo;                                              // Microseconds in each (QLRunScanline)

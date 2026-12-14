@@ -122,6 +122,15 @@ void IPCSetStartKey(int code) {
 }
 
 /**
+ * @brief      The ROM has started (the driver ROM, after Toolkit II, before the QL asks
+ *             F1 or F2) : the start key is pressed a second from now. Before, a key
+ *             pressed while a ROM was starting could be lost.
+ */
+void IPCRestartStartKey(void) {
+    polls = 0;
+}
+
+/**
  * @brief      Add bits to the reply, high bit first.
  */
 static void _Reply(uint32_t value,int bits) {

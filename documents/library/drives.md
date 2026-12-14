@@ -1,6 +1,6 @@
 # The drives : MDV1_ to MDV8_
 
-`source/library/ql` : `ql_device.c` (the driver), `ql_directory.c` (a directory as a drive), `ql_mdv.c` (an MDV image as a drive), `ql_drivemenu.c` (the drive menu), `ql_config.c` (`ql.cfg`).
+`source/library/ql` : `ql_device.c` (the driver), `ql_directory.c` (a directory as a drive), `ql_mdv.c` (an MDV image as a drive), `ql_drivemenu.c` (the drive menu), `ql_config.c` (`ql.cfg`). The driver ROM also starts Toolkit II (`documents/roms.md`).
 
 Each drive holds a **directory** on the storage (the SD card, or `source/runtime/storage` on the PC), an **MDV image** (a name ending `.mdv`), or nothing. QDOS sees them all as microdrives : `LOAD mdv1_prog_bas`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `COPY`, `DELETE`, `FORMAT`, `OPEN_IN` / `OPEN_NEW` and the rest work on them, with either ROM. The QL's own microdrive hardware isn't emulated : the ROM's driver finds no cartridges.
 
