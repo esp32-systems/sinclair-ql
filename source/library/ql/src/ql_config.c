@@ -12,7 +12,7 @@
 //      ql.cfg is text, a setting a line, written by the drive menu whenever one is changed :
 //
 //          rom minerva             minerva or js
-//          speed 7.5               7.5 or unlimited (flat out)
+//          speed 7.5               7.5, 10, 16, 20 (MHz) or unlimited (flat out)
 //          start ask               ask, monitor (F1) or tv (F2)
 //          mdv1 default            What is in each drive : a directory or an MDV image
 //          mdv2 games.mdv          (a drive not named is empty)
@@ -46,7 +46,7 @@ static void _Line(char *line) {
     int n = strlen(value);
     while (n > 0 && isspace((unsigned char)value[n-1])) value[--n] = '\0';
     if (strcasecmp(line,"rom") == 0) qlConfig.js = strcasecmp(value,"js") == 0;
-    if (strcasecmp(line,"speed") == 0) qlConfig.fast = strcasecmp(value,"unlimited") == 0;
+    if (strcasecmp(line,"speed") == 0 && QLSpeedFromName(value) >= 0) qlConfig.speed = QLSpeedFromName(value);
     if (strcasecmp(line,"start") == 0) {
         for (int i = 0;i < 3;i++) if (strcasecmp(value,startNames[i]) == 0) qlConfig.start = i;
     }
@@ -92,7 +92,7 @@ bool QLConfigSave(void) {
     if (!STGIsAvailable()) return false;
     static char text[CONFIG_MAX + 256];
     int n = snprintf(text,sizeof(text),"rom %s\nspeed %s\nstart %s\n",qlConfig.js ? "js" : "minerva",
-                     qlConfig.fast ? "unlimited" : "7.5",startNames[qlConfig.start]);
+                     QLSpeedName(qlConfig.speed),startNames[qlConfig.start]);
     for (int d = 0;d < QL_DRIVES;d++) {
         strcpy(qlConfig.drives[d],QLGetMount(d));
         if (qlConfig.drives[d][0] != '\0' && n < CONFIG_MAX) {

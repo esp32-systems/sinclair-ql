@@ -14,7 +14,7 @@
 //
 //          MDV1_ ... MDV8_     What is in each drive. ENTER chooses, DELETE empties it.
 //          ROM                 Minerva or JS : changing it resets the QL.
-//          Speed               7.5MHz (the QL's own) or unlimited (flat out).
+//          Speed               7.5MHz (the QL's own), 10, 16, 20MHz or unlimited (flat out).
 //          Start               What answers the QL's F1 / F2 question : Ask (it waits for
 //                              a key), 1 (F1, monitor) or 2 (F2, TV).
 //          Reset               Reset the QL (it runs mdv1_boot, if there is one).
@@ -94,6 +94,7 @@ static char text[ROWS][COLUMNS+1];                                              
 static uint8_t inverse[ROWS];                                                       // Rows shown reversed
 static const uint8_t *roms[2];                                                      // Minerva, JS (NULL : -rom)
 static uint32_t font;                                                               // The ROM's font
+static const char *speedNames[QL_SPEEDS] = { "7.5MHz (the QL's)","10MHz","16MHz","20MHz","unlimited (flat out)" };
 
 /**
  * @brief      The ROMs the menu can choose between : NULL if the ROM is -rom's.
@@ -228,7 +229,7 @@ static void _MenuText(void) {
         int row = 2 + i + (i >= QL_DRIVES ? 1 : 0);                                 // (A line between.)
         if (i < QL_DRIVES) snprintf(line,sizeof(line)," MDV%d_  %s",i + 1,_Mount(i));
         if (i == ITEM_ROM) snprintf(line,sizeof(line)," ROM    %s",roms[0] == NULL ? "(-rom)" : (qlConfig.js ? "JS" : "Minerva"));
-        if (i == ITEM_SPEED) snprintf(line,sizeof(line)," Speed  %s",QLIsFast() ? "unlimited (flat out)" : "7.5MHz (the QL's)");
+        if (i == ITEM_SPEED) snprintf(line,sizeof(line)," Speed  %s",speedNames[QLGetSpeed()]);
         if (i == ITEM_START) snprintf(line,sizeof(line)," Start  %s",starts[qlConfig.start]);
         if (i == ITEM_RESET) snprintf(line,sizeof(line)," Reset");
         _Print(row,line);
@@ -350,8 +351,8 @@ static void _ChooseItem(void) {
         QLSetRom(roms[qlConfig.js ? 1 : 0]);
         _Close();
     } else if (item == ITEM_SPEED) {
-        QLSetFast(!QLIsFast());
-        qlConfig.fast = QLIsFast();
+        QLSetSpeed((QLGetSpeed() + 1) % QL_SPEEDS);
+        qlConfig.speed = QLGetSpeed();
         QLConfigSave();
     } else if (item == ITEM_START) {
         qlConfig.start = (qlConfig.start + 1) % 3;

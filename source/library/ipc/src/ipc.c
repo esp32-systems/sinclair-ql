@@ -41,7 +41,9 @@
 #define START_POLLS     (50)                                                        // The start key : a second after
                                                                                     // the first status (JS throws away a
                                                                                     // key read before its question is up,
-                                                                                    // half a second after the first).
+                                                                                    // half a second after the first). The
+                                                                                    // QL sets it from its speed : the same
+                                                                                    // CPU work at any speed.
 
 static const uint8_t parameterBits[16] = { 0,0,0,0,0,0,0,0,0,4,64,0,4,4,0,8 };
 
@@ -58,6 +60,8 @@ static uint8_t keys[KEYS_MAX][2];                                               
 static int keyCount,keyStart;
 static int startKey = -1;
 static int polls;
+static int startPolls = START_POLLS;
+static bool started;                                                                // The driver ROM has started
 static uint32_t keysRead;                                                           // Keys the QL has read since the reset                                                                   // Status commands since the reset
 
 /**
@@ -67,7 +71,7 @@ void IPCReset(void) {
     state = COMMAND;
     bitsWanted = 4;bitsHad = 0;in[0] = 0;
     keyCount = keyStart = 0;
-    polls = 0;keysRead = 0;
+    polls = 0;keysRead = 0;started = false;
     IPCSoundStop();
 }
 
@@ -125,11 +129,19 @@ void IPCSetStartKey(int code) {
 
 /**
  * @brief      The ROM has started (the driver ROM, after Toolkit II, before the QL asks
- *             F1 or F2) : the start key is pressed a second from now. Before, a key
- *             pressed while a ROM was starting could be lost.
+ *             F1 or F2) : the start key is pressed a second from now, never before. A
+ *             key pressed while a ROM was starting was lost.
  */
 void IPCRestartStartKey(void) {
-    polls = 0;
+    polls = 0;started = true;
+}
+
+/**
+ * @brief      How many polls (frames) after starting the start key is pressed : the
+ *             QL's start takes CPU work, so a slower CPU needs more frames.
+ */
+void IPCSetStartPolls(int n) {
+    startPolls = (n > 0) ? n : 1;
 }
 
 /**
@@ -151,7 +163,7 @@ static void _Command(void) {
     replyBits = replyAt = 0;
     switch (command) {
         case 1:                                                                     // Status
-            if (++polls == START_POLLS && startKey >= 0) IPCPressKey(startKey,0);
+            if (++polls == startPolls && started && startKey >= 0) IPCPressKey(startKey,0);
             _Reply(((keyCount > 0 || keyHeld) ? STATUS_KEY : 0) | (IPCSoundPlaying() ? STATUS_SOUND : 0),8);
             break;
         case 6:case 7:                                                              // Serial : nothing received.

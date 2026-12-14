@@ -17,7 +17,8 @@
 //          -js                 Start with the JS ROM
 //          -minerva            Start with the Minerva ROM
 //          -rom <file>         The ROM (a file on the PC, 48K) instead of the ones built in
-//          -fast               Run flat out
+//          -speed <speed>      7.5 (the QL's), 10, 16, 20 (MHz) or unlimited
+//          -fast               Run flat out (-speed unlimited)
 //          -monitor            Answer the start up question with F1 (monitor)
 //          -tv                 Answer it with F2 (TV). Without either, it waits for a key.
 //          -mdv1 <name> ...    What is in MDV1_ (to -mdv8) : a directory on the storage, or
@@ -41,7 +42,7 @@ extern const uint32_t toolkitRom_size;
 
 static const char *romFile = NULL;
 static int romOption = -1;                                                          // -minerva 0, -js 1
-static bool fastOption = false;
+static int speedOption = -1;                                                        // -speed, -fast
 static int startKey = -2;                                                           // F1 or F2 for the start up question
 static const char *mounts[QL_DRIVES];                                               // -mdv1 ... -mdv8
 
@@ -53,7 +54,11 @@ static void _Options(void) {
         char *option = COMArgument(i),*value = COMArgument(i + 1);
         if (strcmp(option,"-js") == 0) romOption = 1;
         if (strcmp(option,"-minerva") == 0) romOption = 0;
-        if (strcmp(option,"-fast") == 0) fastOption = true;
+        if (strcmp(option,"-fast") == 0) speedOption = QL_SPEED_UNLIMITED;
+        if (value != NULL && strcmp(option,"-speed") == 0) {
+            speedOption = QLSpeedFromName(value);
+            if (speedOption < 0) LOG("-speed : 7.5, 10, 16, 20 or unlimited");
+        }
         if (strcmp(option,"-monitor") == 0) startKey = QL_KEY_F1;
         if (strcmp(option,"-tv") == 0) startKey = QL_KEY_F2;
         if (value != NULL && strcmp(option,"-rom") == 0) romFile = value;
@@ -93,7 +98,7 @@ int MAINPROGRAM(void) {
     bool config = QLConfigLoad();                                                   // ql.cfg, then the command line
     _Options();
     if (romOption >= 0) qlConfig.js = (romOption == 1);
-    if (fastOption) qlConfig.fast = true;
+    if (speedOption >= 0) qlConfig.speed = speedOption;
     if (startKey == -2) {
         startKey = (qlConfig.start == QL_START_MONITOR) ? QL_KEY_F1 : ((qlConfig.start == QL_START_TV) ? QL_KEY_F2 : -1);
     }
@@ -125,7 +130,7 @@ int MAINPROGRAM(void) {
     }
     for (int d = 0;d < QL_DRIVES;d++) if (QLGetMount(d)[0] != '\0') LOG("MDV%d_ : %s",d + 1,QLGetMount(d));
     free(rom);                                                                      // (It is copied.)
-    QLSetFast(qlConfig.fast);
+    QLSetSpeed(qlConfig.speed);
     IPCSetStartKey(startKey);                                                       // F1 or F2 (-1, none) when starting
     LOG("QL running at $%06X, the %s ROM",(unsigned)cpu68k.pc,romFile != NULL ? romFile : (useJS ? "JS" : "Minerva"));
     uint64_t next = COMClockMicroseconds(),busy = 0,cycles = cpu68k.totalCycles,timed = next;

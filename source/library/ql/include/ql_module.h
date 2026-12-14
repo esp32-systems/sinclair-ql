@@ -27,7 +27,14 @@
 #define QL_FRAME_LINES      (312)                                                   // Lines in each, 256 shown
 #define QL_KEY_F1           (0x39)                                                  // Key codes
 #define QL_KEY_F2           (0x3B)
-#define QL_LINE_CYCLES      (QL_CPU_HZ / QL_FRAME_HZ / QL_FRAME_LINES)              // CPU cycles in each line
+#define QL_BUS_FACTOR       (1.77)                                                  // The 68008's 8 bit bus : 68000
+                                                                                    // cycles x this (7.5MHz only)
+#define QL_SPEED_7_5        (0)                                                     // The speeds
+#define QL_SPEED_10         (1)
+#define QL_SPEED_16         (2)
+#define QL_SPEED_20         (3)
+#define QL_SPEED_UNLIMITED  (4)
+#define QL_SPEEDS           (5)
 
 bool QLInitialise(const uint8_t *rom);                                              // The machine, reset (rom : 48K)
 void QLReset(void);
@@ -39,8 +46,11 @@ void QLRunFrame(void);                                                          
 extern uint64_t qlTimeCPU,qlTimeVideo;                                              // Microseconds in each (QLRunScanline)
 uint8_t QLRead(uint32_t address);                                                   // As the CPU sees it (I/O too), for
 void QLWrite(uint32_t address,uint8_t data);                                        // the control link : between frames.
-void QLSetFast(bool fast);                                                          // Flat out
-bool QLIsFast(void);
+void QLSetSpeed(int speed);                                                         // QL_SPEED_...
+int QLGetSpeed(void);
+bool QLIsFast(void);                                                                // Unlimited
+const char *QLSpeedName(int speed);                                                 // "7.5" ... "unlimited" (ql.cfg, -speed)
+int QLSpeedFromName(const char *name);                                              // -1 if it isn't one
 bool QLIsRunningFast(void);                                                         // Flat out, or starting up
 bool QLIsStarting(void);                                                            // The RAM test : until the first frame
                                                                                     // interrupt is acknowledged
@@ -61,7 +71,7 @@ int QLScreenText(char *buffer,int size);                                        
 
 typedef struct _QLConfig {                                                          // The settings (ql.cfg)
     bool js;                                                                        // The JS ROM, not Minerva
-    bool fast;                                                                      // Flat out
+    int speed;                                                                      // QL_SPEED_...
     int start;                                                                      // QL_START_...
     bool found;                                                                     // ql.cfg was there
     char drives[QL_DRIVES][QL_PATH_MAX + 1];                                        // What is in each, "" nothing

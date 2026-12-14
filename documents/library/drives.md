@@ -21,7 +21,7 @@ F12 opens the drive menu over the QL's screen. The QL stops while it is open.
 | --- | --- |
 | MDV1_ ... MDV8_ | What is in each drive. ENTER chooses one, DELETE empties it. |
 | ROM | Minerva or JS. Changing it resets the QL. (With `-rom`, it can't be changed.) |
-| Speed | 7.5MHz (the QL's own) or unlimited (flat out). |
+| Speed | 7.5MHz (the QL's own), 10, 16, 20MHz or unlimited (flat out). |
 | Start | What answers the F1 / F2 question at start up : Ask (the QL waits for a key), 1 (F1, monitor) or 2 (F2, TV). |
 | Reset | Reset the QL : it runs `mdv1_boot` if there is one. R does it too. |
 
@@ -37,13 +37,13 @@ Every change made in the drive menu is written to `ql.cfg`, on the storage, and 
 
 ```
 rom minerva             minerva or js
-speed 7.5               7.5 or unlimited
+speed 7.5               7.5, 10, 16, 20 or unlimited
 start ask               ask, monitor or tv
 mdv1 default            what is in each drive (a drive not named is empty)
 mdv2 games/arcade.mdv
 ```
 
-The command line's `-js`, `-minerva`, `-fast`, `-monitor`, `-tv` and `-mdv1` ... `-mdv8` change these for that run only. They are written to `ql.cfg` only if the drive menu then changes something.
+The command line's `-js`, `-minerva`, `-speed`, `-fast`, `-monitor`, `-tv` and `-mdv1` ... `-mdv8` change these for that run only. They are written to `ql.cfg` only if the drive menu then changes something.
 
 ## The driver ROM
 
