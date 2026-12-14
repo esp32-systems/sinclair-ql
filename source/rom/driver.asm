@@ -17,6 +17,12 @@
 ;       its number to $1C000 : the emulator does the work in C, with the 68008's
 ;       registers, and puts QDOS's error code in D0. The flags are set from D0 here.
 ;
+;       Then it puts Toolkit II, if the emulator has one, in the resident procedure area
+;       (as LRESPR would), and starts it as QDOS starts a ROM : its keywords linked, its
+;       initialisation called (A3 the ROM, A0 the channel ; it prints its own name).
+;       Last, it tells the emulator it has started : the F1 / F2 the emulator presses
+;       to answer the start up question is timed from then.
+;
 ;       Close : the emulator closes the file, then the channel is unlinked from the file
 ;       system's list (UT.UNLNK) and its memory given back (MM.RECHP), as a directory
 ;       driver must (QL Technical Guide). The vectors at $C0-$D4 hold the routines'
@@ -35,11 +41,16 @@ TRAP_OPEN       equ     1
 TRAP_IO         equ     2
 TRAP_CLOSE      equ     3
 TRAP_FORMAT     equ     4
+TRAP_TOOLKIT_SIZE equ   5                           ; D1 : Toolkit II's size (0 none)
+TRAP_TOOLKIT_COPY equ   6                           ; Toolkit II copied to A0
+TRAP_STARTED    equ     7                           ; The ROM has started
 
-MT_ALCHP        equ     $18                         ; QDOS
+MT_ALRES        equ     $0E                         ; QDOS
+MT_ALCHP        equ     $18
 MT_LDD          equ     $22
 MM_RECHP        equ     $C2                         ; Vectors
 UT_UNLNK        equ     $D4
+BP_INIT         equ     $110                        ; (Its address less $4000)
 SV_FSLST        equ     $140                        ; The file system's channels
 
 LINKAGE_SIZE    equ     $40                         ; The driver's linkage block
@@ -96,8 +107,38 @@ Initialise:
         moveq   #MT_LDD,d0                          ; Link it.
         trap    #1
 InitDone:
+        bsr.s   Toolkit
+        move.b  #TRAP_STARTED,TRAP_ADDRESS
         movem.l (a7)+,d1-d3/a0-a3
         moveq   #0,d0
+        rts
+
+;
+;       Toolkit II, from the emulator. The channel QDOS gave is 12(a7) here : the saved A0.
+;
+Toolkit:
+        move.b  #TRAP_TOOLKIT_SIZE,TRAP_ADDRESS     ; Its size, in D1
+        tst.l   d1
+        beq.s   ToolkitDone
+        moveq   #MT_ALRES,d0                        ; Room for it
+        trap    #1
+        tst.l   d0
+        bne.s   ToolkitDone
+        move.b  #TRAP_TOOLKIT_COPY,TRAP_ADDRESS     ; Copied there
+        move.l  a0,a3                               ; A3 : the ROM, as QDOS has it
+        cmp.l   #$4AFB0001,(a3)
+        bne.s   ToolkitDone
+        move.w  4(a3),d0                            ; Its keywords
+        beq.s   ToolkitInit
+        lea     0(a3,d0.w),a1
+        move.w  BP_INIT.w,a2
+        jsr     $4000(a2)
+ToolkitInit:
+        move.w  6(a3),d0                            ; Its initialisation
+        beq.s   ToolkitDone
+        move.l  16(a7),a0
+        jsr     0(a3,d0.w)
+ToolkitDone:
         rts
 
 ; *******************************************************************************************

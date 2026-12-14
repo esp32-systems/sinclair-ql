@@ -9,15 +9,19 @@ The two QL system ROMs built into the emulator (plan, section 4). Both are 48K, 
 
 Minerva is GPL v2, so a build that includes it is GPL v2 too. That settles plan decision 6 as far as the ROM goes.
 
+## Toolkit II
+
+`software/toolkit2-2.36.rom`, Toolkit II v2.36 (QJUMP / M. Kilgus), is built in too (`toolkit_rom.c`). Toolkit II is Tony Tebby's extension : `EX`, `EW`, `LRESPR`, `WDIR`, `WCOPY`, `JOBS`, `ED` and many more SuperBASIC keywords, which much QL software expects. The driver ROM can't share the cartridge port with it, and JS doesn't look for a ROM at $10000, so the driver ROM puts it in the resident procedure area at start up, as `LRESPR` would, and starts it as QDOS starts a ROM. It works with either ROM. Terms : released by its authors for free distribution with SMSQ/E's sources ; to be confirmed.
+
 ## software/
 
-`software/` holds other ROMs and MDV images, for testing. Not built in.
+`software/` holds other ROMs and MDV images, for testing. Only Toolkit II is built in.
 
 | File | |
 | --- | --- |
 | `minerva-1.98a1.rom` | Minerva 1.98a1 : the same as `documents/minerva.rom` |
 | `sinclair-uk-ah-qlnext.rom`, `-jm-`, `-js-`, `-pm-`, `-tb-`, `-mguk-` | Sinclair's UK ROMs AH, JM, JS, PM, TB and MGUK, as the QL/Next has them : changed for its 4MB of RAM, so not stock (its JS differs from `js.rom` in 5 bytes, all in the first 32K) |
-| `toolkit2-2.36.rom` | Toolkit II v2.36 (QJUMP / M. Kilgus), 16K |
+| `toolkit2-2.36.rom` | Toolkit II v2.36 (QJUMP / M. Kilgus), 16K : built in (above) |
 
 The QL/Next's other ROMs (the country versions, the US JSU, its MF versions, QDOS Classic, the QL-SD driver) and its FPGA core aren't kept.
 

@@ -31,5 +31,6 @@ uint8_t IPCLink(uint8_t bit);                                                   
 void IPCSetKeyboard(const uint8_t rows[8],bool held);                               // The matrix (KEYROW), a key held
 bool IPCPressKey(uint8_t code,uint8_t modifiers);                                   // A key pressed (false : buffer full)
 void IPCSetStartKey(int code);                                                      // Pressed after starting (-1 none)
+void IPCRestartStartKey(void);                                                      // The ROM has started : time it from now
 int IPCKeysWaiting(void);                                                           // Keys not yet read by the QL
 uint32_t IPCKeysRead(void);                                                         // Keys read since the reset

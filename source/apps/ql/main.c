@@ -34,6 +34,8 @@ extern const uint8_t minervaRom[],jsRom[];                                      
 extern const uint32_t minervaRom_size,jsRom_size;                                   // the ROMs in documents/
 extern const uint8_t driverRom[];                                                   // driver_rom.c : source/rom/driver.asm
 extern const uint32_t driverRom_size;
+extern const uint8_t toolkitRom[];                                                  // toolkit_rom.c : Toolkit II
+extern const uint32_t toolkitRom_size;
 
 #define FRAME_US        (20000)                                                     // 50 frames a second
 
@@ -105,7 +107,8 @@ int MAINPROGRAM(void) {
         while (COMAppRunning()) COMUpdate();
         return 1;
     }
-    QLSetCartridge(driverRom,driverRom_size);                                       // The drives
+    QLSetCartridge(driverRom,driverRom_size);                                       // The drives,
+    QLSetToolkit(toolkitRom,toolkitRom_size);                                       // and Toolkit II
     QLDriveMenuSetRoms(rom != NULL ? NULL : minervaRom,rom != NULL ? NULL : jsRom); // (-rom : it can't change it.)
     if (config) {                                                                   // ql.cfg's,
         for (int d = 0;d < QL_DRIVES;d++) {

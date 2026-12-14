@@ -19,17 +19,16 @@ Written 14th December 2026. The plan is `documents/plan.md` ; its order of work 
 - `ql_config.c` : `ql.cfg` read at start (then the command line overrides it), written at each change in the menu. `QLSetRom()` changes the ROM. `-minerva` added.
 - Checked on the PC, headless : `ql.cfg` chooses the ROM, the start key and the drives ; `-minerva`, `-mdv2` override it.
 - **Not yet checked** : the menu itself on screen (no key injection here).
-- MDV images : a file's header from its own block 0 (Psion's directories have type 0) ; sectors with a bad header checksum but a good block header checksum ; byte swapped images. Of `software/mdvs`, all but `Mdv*Dump` ones (pi, urql, ql_pawn_*) and asimov now read. pitman, qstar, crazy, crazy2 and picole need Toolkit II (`TK2_EXT`, `LRESPR`, `EW`), which needs the cartridge port the driver ROM is in.
+- MDV images : a file's header from its own block 0 (Psion's directories have type 0) ; sectors with a bad header checksum but a good block header checksum ; byte swapped images. Of `software/mdvs`, all but `Mdv*Dump` ones (pi, urql, ql_pawn_*) and asimov now read. pitman, qstar, crazy, crazy2 and picole need Toolkit II (`TK2_EXT`, `LRESPR`, `EW`) : now built in, put in the resident procedure area by the driver ROM (`documents/roms.md`). Pitman and QStar checked with both ROMs. The start key (F1 / F2) is timed from the driver ROM's start (TRAP_STARTED) : under JS, Toolkit II's start up lost the one pressed before.
 - On the board : Quill (`quill.mdv`, its boot changed to `MDV=1` ; `software/mdvs/psion/quill.mdv` replaced) boots from MDV1_ with JS, from `ql.cfg` at power on.
 - Decided : the driver ROM stays at $C000. JS doesn't look for a ROM at $10000 (only $C000, then $C0000 up), Minerva does.
 
 ## To do next
 
 1. Check the menu on the PC's window and on the board.
-2. Toolkit II : where to put `tk2.rom` with the driver ROM in the cartridge port.
-3. **Step 7 on the board** : make a directory (`control.py mkdir`, `put`), `mount 1` it, `{f1}`, LOAD / SAVE / EXEC / DIR an image.
-4. **`MOUNT`** : a SuperBASIC keyword in the driver ROM (the rest of step 8).
-5. Not done in step 7 : DIR of a subdirectory alone (`dir mdv1_games_` lists the whole drive) ; FS.RENAM is only reachable from programs (neither ROM has RENAME).
+2. **Step 7 on the board** : make a directory (`control.py mkdir`, `put`), `mount 1` it, `{f1}`, LOAD / SAVE / EXEC / DIR an image.
+3. **`MOUNT`** : a SuperBASIC keyword in the driver ROM (the rest of step 8).
+4. Not done in step 7 : DIR of a subdirectory alone (`dir mdv1_games_` lists the whole drive) ; FS.RENAM is only reachable from programs (neither ROM has RENAME).
 
 ## Notes
 

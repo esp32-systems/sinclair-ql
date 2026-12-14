@@ -28,6 +28,10 @@
 //
 //      A channel block holds our file's number at $1E, and CHANNEL_MAGIC at $20.
 //
+//      At start up the ROM also puts Toolkit II (if there is one : QLSetToolkit()) in the
+//      resident procedure area : Toolkit size gives its size in D1 (0 : none), Toolkit
+//      copy copies it to A0. Then Started : the start key (F1 / F2) is timed from then.
+//
 
 #include <ctype.h>
 #include "ql_drive.h"
@@ -35,9 +39,11 @@
 #define CHANNEL_MAGIC   (0x514C4644)                                                // "QLFD"
 #define FILES_MAX       (32)                                                        // Open at once, at most
 
-enum { TRAP_RESET = 0,TRAP_OPEN,TRAP_IO,TRAP_CLOSE,TRAP_FORMAT };                   // As driver.asm
+enum { TRAP_RESET = 0,TRAP_OPEN,TRAP_IO,TRAP_CLOSE,TRAP_FORMAT,TRAP_TOOLKIT_SIZE,TRAP_TOOLKIT_COPY,TRAP_STARTED }; // As driver.asm
 
 static QLFILE files[FILES_MAX];
+static const uint8_t *toolkit = NULL;                                               // Toolkit II, NULL : none
+static uint32_t toolkitSize = 0;
 static struct {
     char path[FS_MAXFILENAMESIZE + 1];                                              // "" : nothing in it
     const DRIVEKIND *kind;
@@ -385,6 +391,15 @@ void QLDeviceTrap(uint8_t entry) {
         case TRAP_IO:       e = _IO();break;
         case TRAP_CLOSE:    e = _Close();break;
         case TRAP_FORMAT:   e = _Format();break;
+        case TRAP_TOOLKIT_SIZE:
+            D(1) = (toolkit != NULL) ? toolkitSize : 0;
+            break;
+        case TRAP_TOOLKIT_COPY:
+            for (uint32_t i = 0;i < toolkitSize;i++) QLWrite(A(0) + i,toolkit[i]);
+            break;
+        case TRAP_STARTED:                                                          // The F1 / F2 timed from now.
+            IPCRestartStartKey();
+            break;
         default:            e = ERR_BP;break;
     }
     D(0) = e;
@@ -401,6 +416,14 @@ void QLDeviceReset(void) {
         if (files[i].inUse) _Free(&files[i]);
     }
     for (int d = 0;d < QL_DRIVES;d++) QLImageFlush(d);
+}
+
+/**
+ * @brief      Toolkit II (a 16K ROM image), put in the resident procedure area by the
+ *             driver ROM at the next start up. NULL : none.
+ */
+void QLSetToolkit(const uint8_t *data,uint32_t size) {
+    toolkit = data;toolkitSize = (data != NULL) ? size : 0;
 }
 
 /**
