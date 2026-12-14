@@ -112,7 +112,6 @@ void QLWrite(uint32_t address,uint8_t data) {
 // *******************************************************************************************
 
 static int line,cyclesOver;                                                         // The line being run, cycles past it
-static bool fastMode = false;
 static bool starting;                                                               // The ROM's RAM test : run flat out
 
 /**
@@ -206,14 +205,33 @@ void QLReset(void) {
 }
 
 /**
- * @brief      Run flat out, or at the QL's speed.
+ * @brief      The speed : 68000 cycles in a frame. 7.5MHz is the QL's own : its 8 bit
+ *             bus makes it QL_BUS_FACTOR slower than a 68000 (measured : the extra 4
+ *             cycles each word, running SuperBASIC, with either ROM). The ZX8301's
+ *             contention isn't counted. The other speeds are a 68000 at that clock, with
+ *             no bus or contention worked out. Unlimited runs 7.5MHz's 68000 cycles each
+ *             frame, the frames one after another.
  */
-void QLSetFast(bool fast) {
-    fastMode = fast;
-}
+static const char *speedNames[QL_SPEEDS] = { "7.5","10","16","20","unlimited" };
+static int speed = QL_SPEED_7_5;
+static int frameCycles = (int)(QL_CPU_HZ / QL_BUS_FACTOR / QL_FRAME_HZ);
 
-bool QLIsFast(void) {
-    return fastMode;
+void QLSetSpeed(int s) {
+    static const int hz[QL_SPEEDS] = { QL_CPU_HZ,10000000,16000000,20000000,QL_CPU_HZ };
+    if (s < 0 || s >= QL_SPEEDS) return;
+    speed = s;
+    frameCycles = hz[s] / QL_FRAME_HZ;
+    if (s == QL_SPEED_7_5) frameCycles = (int)(QL_CPU_HZ / QL_BUS_FACTOR / QL_FRAME_HZ);
+    IPCSetStartPolls((QL_CPU_HZ + frameCycles - 1) / frameCycles);                  // The start key : 7.5 million cycles
+}                                                                                   // after starting, at any speed.
+
+int QLGetSpeed(void) { return speed; }
+bool QLIsFast(void) { return speed == QL_SPEED_UNLIMITED; }
+const char *QLSpeedName(int s) { return (s >= 0 && s < QL_SPEEDS) ? speedNames[s] : "?"; }
+
+int QLSpeedFromName(const char *name) {
+    for (int s = 0;s < QL_SPEEDS;s++) if (strcmp(name,speedNames[s]) == 0) return s;
+    return -1;
 }
 
 /**
@@ -230,7 +248,7 @@ void QLStarted(void) {
 }
 
 bool QLIsRunningFast(void) {
-    return fastMode || starting;
+    return speed == QL_SPEED_UNLIMITED || starting;
 }
 
 /**
@@ -250,8 +268,10 @@ bool QLRunScanline(void) {
     if (line < ZX8301_LINES) ZX8301DrawLine(line);
     #endif
     uint64_t t1 = COMClockMicroseconds();
-    while (cyclesOver < QL_LINE_CYCLES) cyclesOver += CPUExecute(QL_LINE_CYCLES - cyclesOver);
-    cyclesOver -= QL_LINE_CYCLES;
+    int lineCycles = (int)((int64_t)frameCycles * (line + 1) / QL_FRAME_LINES -     // This line's share of the frame's
+                           (int64_t)frameCycles * line / QL_FRAME_LINES);           // cycles.
+    while (cyclesOver < lineCycles) cyclesOver += CPUExecute(lineCycles - cyclesOver);
+    cyclesOver -= lineCycles;
     qlTimeVideo += t1 - t0;qlTimeCPU += COMClockMicroseconds() - t1;
     if (++line == ZX8301_LINES) ZX8302Interrupt(ZX8302_INT_FRAME);
     if (line < QL_FRAME_LINES) return false;

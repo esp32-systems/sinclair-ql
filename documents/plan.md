@@ -76,7 +76,7 @@ Our own 68000 core, in the house style, as the 4510 is.
 - **The disassembler** from the same table, for the debugger and `control.py`.
 - **Breakpoints** : the PC tested against the break addresses each instruction, in a build with the debugger. The `ql` app always has it (F10, section 3.8), so the test is always made there : its cost measured on the board in step 5.
 
-The 68008's 8 bit bus : each word access takes two bus cycles. The cycle counts are the 68000's plus 4 for each extra byte. The ZX8301 also takes RAM cycles from the CPU while it shows the screen (the QL's 128K runs at about half speed). A first version uses a fixed factor, tuned so that a SuperBASIC `FOR` loop runs at the QL's speed.
+The 68008's 8 bit bus : each word access takes two bus cycles. The cycle counts are the 68000's plus 4 for each extra byte. The ZX8301 also takes RAM cycles from the CPU while it shows the screen (the QL's 128K runs at about half speed). A first version uses a fixed factor, tuned so that a SuperBASIC `FOR` loop runs at the QL's speed. Only 7.5MHz (the QL's own speed) works out the bus's extra cycles and the contention. The other speeds (10, 16, 20MHz, unlimited) don't : they run the 68000's own cycle counts, and no time is spent on them.
 
 Testing, as `test/` was for the 4510 against xemu :
 
@@ -129,6 +129,7 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 - Each drive is a directory on the SD card (`ql_directory.c`) or an MDV image (`ql_mdv.c`, the usual 174930 byte format, read and written at the sector level, not through emulated microdrive hardware), as the C65's units take a directory or a D64/D71/D81.
 - QDOS file headers : file type and data space (for `EXEC`) kept with an executable file. The convention to use is the "XTcc" trailer that QL cross compilers use, so files can go between the PC and the QL. Names : QDOS's `_` as the PC's `/` in directories, at most 36 characters.
 - `default` directory (or `boot.mdv`) is MDV1_ at the start : QDOS runs `mdv1_boot` if it is there.
+- A hard drive : `WIN1_`, a second driver in the same ROM, whose drive is a directory on the storage device (the SD card, or the PC's `storage`), as QL hard drive interfaces (Miracle's, QPC's) name theirs. Unlike an MDV it has no 174930 byte limit, and its sub-directories are real : `MAKE_DIR` (Toolkit II), file names with `_` mapped to directories, `DIR` of a sub-directory. Chosen in the drive menu and `ql.cfg` (`win1 path`), and with `-win1`.
 
 ### 3.6 The keyboard and joysticks (ql_keyboard.c)
 
@@ -151,7 +152,7 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 - **MDV1_ and MDV2_** (F7 and F8, popups) : choose what is in that drive, an MDV image or a directory on the SD card, without opening the whole drive menu. The QL stops while one is open.
 - **The debugger** (F10, always enabled : the `ql` app is always built with it, board and PC) : registers, disassembly, memory, step, step over, breakpoint, reset, Tab for the QL's screen.
 - **The keys** : the QL has F1-F5 only, so the PC's F6-F12 are free for these. F7, F8, F10 and F12 are the emulator's ; the QL never sees them.
-- **Speed** : the 68008 at **7.5MHz (the default, the QL's own)**, 10MHz, 16MHz, 20MHz or **unlimited** (flat out : frames as fast as they can be run, drawn every 50th of a second). Chosen with `-speed 7.5|10|16|20|unlimited` (`-fast` is `-speed unlimited`), in the drive menu, and by a write to a control address the driver ROM documents. The choice is kept in `ql.cfg` with the ROM's. The frame stays 50Hz : a faster speed runs more cycles in each frame. If the host can't keep up, the QL runs as fast as it can (flat out, the board's is about 23.5MHz in 68000 cycles, before step 10's bus timing). The RAM test at start up is always run flat out.
+- **Speed** : the 68008 at **7.5MHz (the default, the QL's own)**, 10MHz, 16MHz, 20MHz or **unlimited** (flat out : frames as fast as they can be run, drawn every 50th of a second). Chosen with `-speed 7.5|10|16|20|unlimited` (`-fast` is `-speed unlimited`), in the drive menu, and by a write to a control address the driver ROM documents. The choice is kept in `ql.cfg` with the ROM's. The frame stays 50Hz : a faster speed runs more cycles in each frame. If the host can't keep up, the QL runs as fast as it can (flat out, the board's is about 23.5MHz in 68000 cycles, before step 10's bus timing). The RAM test at start up is always run flat out. Only 7.5MHz has the 8 bit bus and the ZX8301's contention ; 10, 16, 20MHz and unlimited ignore them, and no time is spent working them out.
 - **Not done** (to go in limits.md) : network (QLAN), real microdrive hardware, the 8049 itself, Thor / Aurora / SMSQ/E graphics, mouse.
 
 ## 4. The ROM
@@ -178,10 +179,11 @@ Each step ends with something that can be seen and checked, and goes in as its o
 7. **The driver ROM and the drives** : directories first, then MDV images. `LOAD`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `mdv1_boot`. `control.py` copies files on and off.
 8. **The drive menu** (F12), the MDV1_ / MDV2_ popups (F7 / F8), `-mdv1` ... `-mdv8`, `MOUNT`.
 9. **Sound** : the BEEP generator. **Joysticks**, `KEYROW`.
-10. **Timing** : the 68008 bus and ZX8301 contention, so the QL runs at its own speed ; the speeds (7.5, 10, 16, 20MHz, unlimited) ; flat out measured on the board and the PC.
+10. **Timing** : the 68008 bus and ZX8301 contention, so the QL runs at its own speed (at 7.5MHz only : not worked out at the other speeds) ; the speeds (7.5, 10, 16, 20MHz, unlimited) ; flat out measured on the board and the PC.
 11. **Serial** : SER1 on UEXT / TCP.
-12. **The demos** : in SuperBASIC wherever possible, 68000 assembler only for what SuperBASIC can't do : `helloworld`, keyboard, sound, graphics in mode 4 and mode 8, on `boot.mdv` with a menu. One assembler example (`helloworld`, QDOS traps) shows how it is done.
-13. **The documents** : README table, system.info, gettingstarted, limits, install, library/*.md, scripts/*.md.
+12. **The hard drive** : `WIN1_`, a directory on the storage device (section 3.5) : the driver, sub-directories and `MAKE_DIR`, the drive menu, `ql.cfg`, `-win1`. `LOAD`, `SAVE`, `DIR`, `EXEC` and `LRUN` on it, with both ROMs.
+13. **The demos** : in SuperBASIC wherever possible, 68000 assembler only for what SuperBASIC can't do : `helloworld`, keyboard, sound, graphics in mode 4 and mode 8, on `boot.mdv` with a menu. One assembler example (`helloworld`, QDOS traps) shows how it is done.
+14. **The documents** : README table, system.info, gettingstarted, limits, install, library/*.md, scripts/*.md.
 
 ## 6. Testing
 

@@ -32,6 +32,7 @@ void IPCSetKeyboard(const uint8_t rows[8],bool held);                           
 bool IPCPressKey(uint8_t code,uint8_t modifiers);                                   // A key pressed (false : buffer full)
 void IPCSetStartKey(int code);                                                      // Pressed after starting (-1 none)
 void IPCRestartStartKey(void);                                                      // The ROM has started : time it from now
+void IPCSetStartPolls(int polls);                                                   // How many polls (frames) it waits
 int IPCKeysWaiting(void);                                                           // Keys not yet read by the QL
 uint32_t IPCKeysRead(void);                                                         // Keys read since the reset
 void IPCSoundInitialise(void);                                                      // The beeper to the sound part (ipc_sound.c)
