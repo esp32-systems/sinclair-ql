@@ -56,7 +56,8 @@ static bool keyHeld;
 static uint8_t keys[KEYS_MAX][2];                                                   // Modifiers, code
 static int keyCount,keyStart;
 static int startKey = -1;
-static int polls;                                                                   // Status commands since the reset
+static int polls;
+static uint32_t keysRead;                                                           // Keys the QL has read since the reset                                                                   // Status commands since the reset
 
 /**
  * @brief      Reset : waiting for a command, no keys waiting.
@@ -65,7 +66,22 @@ void IPCReset(void) {
     state = COMMAND;
     bitsWanted = 4;bitsHad = 0;in[0] = 0;
     keyCount = keyStart = 0;
-    polls = 0;
+    polls = 0;keysRead = 0;
+}
+
+/**
+ * @return     Keys waiting for the QL to read them.
+ */
+int IPCKeysWaiting(void) {
+    return keyCount;
+}
+
+/**
+ * @return     Keys the QL has read since the reset : the first answers the F1 / F2
+ *             question.
+ */
+uint32_t IPCKeysRead(void) {
+    return keysRead;
 }
 
 /**
@@ -135,7 +151,7 @@ static void _Command(void) {
             _Reply(n | (keyHeld ? 8 : 0),4);
             while (n-- > 0) {
                 _Reply(keys[keyStart][0],4);_Reply(keys[keyStart][1],8);
-                keyStart = (keyStart + 1) % KEYS_MAX;keyCount--;
+                keyStart = (keyStart + 1) % KEYS_MAX;keyCount--;keysRead++;
             }
             break;
         }

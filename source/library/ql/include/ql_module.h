@@ -42,3 +42,7 @@ bool QLIsRunningFast(void);                                                     
 bool QLIsStarting(void);                                                            // The RAM test : until the first frame
                                                                                     // interrupt is acknowledged
 uint32_t QLLocalTime(void);                                                         // The time now, for the clock
+bool QLTypeText(const uint8_t *text,int count);                                     // Type (ql_type.c) : ASCII, $0A
+bool QLIsTyping(void);                                                              // ENTER, $81-$85 F1-F5 ...
+bool QLIsReady(void);                                                               // SuperBASIC waiting for a line
+int QLScreenText(char *buffer,int size);                                            // The screen as text (ql_screen.c)

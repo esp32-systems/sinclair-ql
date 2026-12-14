@@ -175,6 +175,7 @@ void QLReset(void) {
     ZX8302Reset();
     IPCReset();
     QLKeyboardReset();
+    QLTypeReset();
     line = cyclesOver = 0;
     starting = true;
     CPUReset();
@@ -246,6 +247,7 @@ void QLRunFrame(void) {
     ZX8301SkipDrawing(!draw);
     while (!QLRunScanline()) {}
     QLKeyboardUpdate();
+    QLTypeUpdate();
 }
 
 // *******************************************************************************************
