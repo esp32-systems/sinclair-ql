@@ -9,15 +9,18 @@ The two QL system ROMs built into the emulator (plan, section 4). Both are 48K, 
 
 Minerva is GPL v2, so a build that includes it is GPL v2 too. That settles plan decision 6 as far as the ROM goes.
 
-## Not used
+## software/
 
-The QL/Next distribution in `software/` (kept locally, not in git) also has :
+`software/` holds other ROMs and MDV images, for testing. Not built in.
 
-- `JS4M.ROM` and the `MG*4M.ROM`, `JSU4M.ROM` ... country versions : changed for the QL/Next's 4MB of RAM. `JS4M.ROM` differs from `js.rom` in 5 bytes, all in the first 32K. Not stock, so not used.
-- `TK2.rom`, `TK236.rom` : Toolkit II 2.34 and 2.36. Not built in. Minerva and the driver ROM don't need it.
-- `qlsd*.rom`, `classa*.rom` : the QL/Next's SD card driver and QDOS Classic. Not used : the emulator has its own driver ROM.
-- `*.bit`, `core.nxi`, `*.CFG`, `ROMS.INF` : the QL/Next's FPGA core and its settings.
+| File | |
+| --- | --- |
+| `minerva-1.98a1.rom` | Minerva 1.98a1 : the same as `documents/minerva.rom` |
+| `sinclair-uk-ah-qlnext.rom`, `-jm-`, `-js-`, `-pm-`, `-tb-`, `-mguk-` | Sinclair's UK ROMs AH, JM, JS, PM, TB and MGUK, as the QL/Next has them : changed for its 4MB of RAM, so not stock (its JS differs from `js.rom` in 5 bytes, all in the first 32K) |
+| `toolkit2-2.36.rom` | Toolkit II v2.36 (QJUMP / M. Kilgus), 16K |
 
-## Test material
+The QL/Next's other ROMs (the country versions, the US JSU, its MF versions, QDOS Classic, the QL-SD driver) and its FPGA core aren't kept.
 
-`software/mdvs/` : MDV images in the usual 174930 byte format (Quill 2.30, Abacus, Archive, Easel, and games). For testing the MDV image drives (plan, section 3.5). Kept locally, not in git, until their distribution terms are known.
+`software/mdvs/` : MDV images in the usual 174930 byte format : Psion's Quill 2.30 (its `boot` changed to load from MDV1_, as the others do), Abacus, Archive, Easel, and games and adventures. `pi`, `urql` and `ql_pawn_*` are in the `Mdv*Dump` format and `asimov` is not an MDV image : none of these is read yet.
+
+Their distribution terms are not all known : the Sinclair ROMs as `js.rom` above ; Psion's programs and Toolkit II are widely held to be freely distributable now ; the games each have their own authors.
