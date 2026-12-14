@@ -160,6 +160,7 @@ bool QLInitialise(const uint8_t *romImage) {
     }
     ZX8301Initialise(ram);
     ZX8302Initialise(_Interrupt,IPCLink);
+    IPCSoundInitialise();                                                           // The beeper is the sound.
     ZX8302SetClock(QLLocalTime());
     QLReset();
     return true;
@@ -271,6 +272,7 @@ void QLRunFrame(void) {
     while (!QLRunScanline()) {}
     QLKeyboardUpdate();
     QLTypeUpdate();
+    IPCSoundFrame();
 }
 
 // *******************************************************************************************

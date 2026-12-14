@@ -58,6 +58,37 @@ While a key is held, bit 3 of the keyboard reply makes the QL repeat it.
 
 The IPC keeps up to 16 keys, and sends at most 7 in one reply.
 
+## Joysticks
+
+The QL's joysticks are keys. One is the cursor keys and SPACE (fire), the other F4 up, F2 down, F1 left, F3 right, F5 fire. That is MAME's `ql.cpp`. Which of them is CTL1 and which CTL2 isn't confirmed.
+
+| | QL keys |
+| --- | --- |
+| The first gamepad, and the numeric keypad (8 2 4 6 ; 7 9 1 3 diagonally ; 0 or 5 fire) | Cursor keys, SPACE |
+| The second gamepad | F1-F5 |
+
+They are in the matrix (`KEYROW`) and are sent as keys, as the keyboard's are.
+
+## Sound
+
+`ipc_sound.c` : the beeper, what SuperBASIC's `BEEP` drives. Command 10 starts a sound, with 8 bytes (Minerva's `inc/ipcmd` names them) :
+
+| Byte | |
+| --- | --- |
+| 0, 1 | Pitch 1, pitch 2. They arrive one more than BEEP's : the ROMs add 1 |
+| 2, 3 | Interval between steps (grad_x), low byte first |
+| 4, 5 | Duration, low byte first. 0 is for ever |
+| 6 | Step in pitch (grad_y, signed) in bits 7-4, wrap in bits 3-0 |
+| 7 | Randomness in bits 7-4, fuzziness in bits 3-0 (each only if bit 3 of its nibble is set) |
+
+Command 11 stops it. The status's bit 1 is set while it sounds (SuperBASIC's `BEEPING`). Checked with both ROMs : each BEEP parameter arrives where the table says.
+
+Times are the 8049's : 22917 ticks a second. The sound is a square wave, half a cycle ((pitch - 1) mod 256 + 10.6) ticks long : pitch 1 (BEEP's 0) is about 1081Hz, pitch 128 about 83Hz, and a higher pitch is a lower note. Every interval the pitch steps by grad_y from pitch 1 towards pitch 2 ; past it, the sweep starts again (wrap times, 15 for ever), then runs back. Randomness adds a random amount to each pitch stepped to, fuzziness to each half cycle.
+
+The timing and the sweep are sQLux's reading of the 8049 (`QL_sound.c`), not checked against a real QL. The QL User Guide gives BEEP's unit as 72 microseconds, sQLux 43.6 (1 / 22917 s) : sQLux's is used.
+
+The sound task makes the samples, from the sound the IPC hands it. Whether a sound is playing (the status) is kept on the QL's side, counted down each frame of the QL's time (`IPCSoundFrame()`), so it is right with no sound output, muted (the drive menu, the debugger), or flat out.
+
 ## Starting up
 
 Nothing is pressed for the QL: the F1/F2 question waits for a key. `-monitor` presses F1 (monitor) for it, `-tv` F2 (TV). The key is pressed at the 50th status command, a second after the IPC is first asked. JS throws away a key it reads before its F1/F2 question is up, which is about half a second after its first status command.
@@ -67,7 +98,8 @@ Nothing is pressed for the QL: the F1/F2 question waits for a key. `-monitor` pr
 | Part | State |
 | --- | --- |
 | Status, keyboard, KEYROW, random, test | Done |
-| Sound | Not yet (step 9 of the plan). The parameters are read and ignored |
+| Sound (BEEP) | Done (`ipc_sound.c`) |
+| Joysticks | Done (`ql_keyboard.c`) |
 | Serial receive | Not yet (step 11): there is never anything to read |
 
 ## Interface (`ipc_module.h`)

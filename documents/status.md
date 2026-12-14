@@ -13,7 +13,8 @@ Written 14th December 2026. The plan is `documents/plan.md` ; its order of work 
 | 7 | The driver ROM and the drives : directories and MDV images | PR #12, merged |
 | 8 | The drive menu (F12), the MDV1_ / MDV2_ popups (F7 / F8), `ql.cfg` ; MDV images from other tools | PR #12, merged |
 | - | `software/` in the repository ; Toolkit II built in | PR #13, #14, merged |
-| 8 | `MOUNT` (SuperBASIC, in the driver ROM) | pull request (this) |
+| 8 | `MOUNT` (SuperBASIC, in the driver ROM) | PR #15, merged |
+| 9 | Sound (BEEP), joysticks ; KEYROW (done before) | pull request (this) |
 
 ## Step 8, as it stands
 
@@ -26,13 +27,15 @@ Written 14th December 2026. The plan is `documents/plan.md` ; its order of work 
 - Step 7 on the board : a directory drive (DIR, LRUN, SAVE, DELETE) checked.
 - `MOUNT drive [,name$]` : CA.GTSTR, then TRAP_MOUNT. The vectors $110 and $116 hold the routines' addresses (`jsr (a2)`), not less $4000.
 - Demos (step 12) : SuperBASIC wherever possible.
+- Step 9 : `ipc_sound.c`, the beeper (sQLux's model of the 8049, documents/library/ipc.md) ; BEEPING checked with both ROMs headless, the frequencies in a test harness. Joysticks : gamepads and the keypad press the cursor keys / SPACE and F1-F5.
 - Decided : the driver ROM stays at $C000. JS doesn't look for a ROM at $10000 (only $C000, then $C0000 up), Minerva does.
 
 ## To do next
 
 1. Check the menu on the PC's window and on the board.
-2. **Step 9** : sound (the BEEP generator), joysticks, `KEYROW`.
-3. Not done in step 7 : DIR of a subdirectory alone (`dir mdv1_games_` lists the whole drive). (RENAME, from Toolkit II, works on both kinds of drive.)
+2. Check the sound by ear, and the joysticks (a gamepad, the keypad), on the PC and the board.
+3. **Step 10** : timing : the 68008's bus and the ZX8301's contention ; the speeds (7.5, 10, 16, 20MHz, unlimited).
+4. Not done in step 7 : DIR of a subdirectory alone (`dir mdv1_games_` lists the whole drive). (RENAME, from Toolkit II, works on both kinds of drive.)
 
 ## Notes
 
