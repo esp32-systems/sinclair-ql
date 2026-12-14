@@ -43,7 +43,3 @@ __pycache__/
 *~
 .DS_Store
 Thumbs.db
-#
-#       The QL/Next distribution and test MDV images : local only (documents/roms.md).
-#
-software/
