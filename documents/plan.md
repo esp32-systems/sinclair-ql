@@ -59,7 +59,7 @@ source/library/
                       ql_serial.c     SER1 on the UEXT connector / a TCP port
 source/rom/         The driver ROM, 68000 assembler (asl), into C by bin2c.py
 source/apps/ql/     The emulator ; and hello, testcpu, testdisplay, testinput, testsound, teststorage
-source/demos/       Demos : 68000 assembler and SuperBASIC
+source/demos/       Demos : SuperBASIC wherever possible, 68000 assembler where it's needed
 source/scripts/     control.py, bin2c.py, makemdv.py, qlheader.py
 documents/          system.info, specification.md, limits.md, gettingstarted.md, install.md,
                     hardware.md, library/*.md, scripts/*.md, the ROM(s), the board manual
@@ -180,7 +180,7 @@ Each step ends with something that can be seen and checked, and goes in as its o
 9. **Sound** : the BEEP generator. **Joysticks**, `KEYROW`.
 10. **Timing** : the 68008 bus and ZX8301 contention, so the QL runs at its own speed ; the speeds (7.5, 10, 16, 20MHz, unlimited) ; flat out measured on the board and the PC.
 11. **Serial** : SER1 on UEXT / TCP.
-12. **The demos** : `helloworld` (68000, QDOS traps), keyboard, sound, graphics in mode 4 and mode 8 (assembler and SuperBASIC), on `boot.mdv` with a menu.
+12. **The demos** : in SuperBASIC wherever possible, 68000 assembler only for what SuperBASIC can't do : `helloworld`, keyboard, sound, graphics in mode 4 and mode 8, on `boot.mdv` with a menu. One assembler example (`helloworld`, QDOS traps) shows how it is done.
 13. **The documents** : README table, system.info, gettingstarted, limits, install, library/*.md, scripts/*.md.
 
 ## 6. Testing

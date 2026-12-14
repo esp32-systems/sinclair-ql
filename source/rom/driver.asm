@@ -23,10 +23,15 @@
 ;       Last, it tells the emulator it has started : the F1 / F2 the emulator presses
 ;       to answer the start up question is timed from then.
 ;
+;       It adds one SuperBASIC procedure : MOUNT drive [,name$] puts a directory or MDV
+;       image on the storage in MDV1_ to MDV8_, or empties the drive. Its parameters are
+;       fetched as strings (CA.GTSTR) : the emulator reads them (TRAP_MOUNT, A1 the first,
+;       D3 how many) and gives the error code.
+;
 ;       Close : the emulator closes the file, then the channel is unlinked from the file
 ;       system's list (UT.UNLNK) and its memory given back (MM.RECHP), as a directory
-;       driver must (QL Technical Guide). The vectors at $C0-$D4 hold the routines'
-;       addresses (those from $100 on hold the address less $4000).
+;       driver must (QL Technical Guide). The vectors used ($C2, $D4, $110, $116) hold the
+;       routines' addresses : jsr (a2), as Toolkit II calls them.
 ;
 ; *******************************************************************************************
 ; *******************************************************************************************
@@ -44,13 +49,16 @@ TRAP_FORMAT     equ     4
 TRAP_TOOLKIT_SIZE equ   5                           ; D1 : Toolkit II's size (0 none)
 TRAP_TOOLKIT_COPY equ   6                           ; Toolkit II copied to A0
 TRAP_STARTED    equ     7                           ; The ROM has started
+TRAP_MOUNT      equ     8                           ; MOUNT : D3 strings at A1
 
 MT_ALRES        equ     $0E                         ; QDOS
 MT_ALCHP        equ     $18
 MT_LDD          equ     $22
 MM_RECHP        equ     $C2                         ; Vectors
 UT_UNLNK        equ     $D4
-BP_INIT         equ     $110                        ; (Its address less $4000)
+BP_INIT         equ     $110
+CA_GTSTR        equ     $116
+BV_RIP          equ     $58                         ; SuperBASIC's arithmetic stack
 SV_FSLST        equ     $140                        ; The file system's channels
 
 LINKAGE_SIZE    equ     $40                         ; The driver's linkage block
@@ -64,12 +72,39 @@ PDB_SIZE        equ     $40                         ; A drive's physical definit
 
 Header:
         dc.l    $4AFB0001                           ; A ROM
-        dc.w    0                                   ; No SuperBASIC keywords
+        dc.w    Keywords-Header                     ; SuperBASIC keywords
         dc.w    Initialise-Header                   ; The initialisation
         dc.w    NameEnd-Name                        ; The name, printed at start up
 Name:   dc.b    "Emulator drives MDV1_-MDV8_",10
 NameEnd:
         align   2
+
+; *******************************************************************************************
+;
+;                                   SuperBASIC : MOUNT
+;
+; *******************************************************************************************
+
+Keywords:
+        dc.w    1                                   ; Procedures
+        dc.w    Mount-*
+        dc.b    5,"MOUNT"
+        dc.w    0
+        dc.w    0                                   ; Functions
+        dc.w    0
+
+Mount:                                              ; A3, A5 : the parameters
+        move.l  BV_RIP(a6),a1
+        move.l  a1,-(a7)                            ; (The stack, as it was.)
+        move.w  CA_GTSTR.w,a2                       ; All as strings
+        jsr     (a2)
+        bne.s   MountDone
+        lea     0(a6,a1.l),a1                       ; The first, its address
+        move.b  #TRAP_MOUNT,TRAP_ADDRESS
+MountDone:
+        move.l  (a7)+,BV_RIP(a6)
+        tst.l   d0
+        rts
 
 ; *******************************************************************************************
 ;
@@ -132,7 +167,7 @@ Toolkit:
         beq.s   ToolkitInit
         lea     0(a3,d0.w),a1
         move.w  BP_INIT.w,a2
-        jsr     $4000(a2)
+        jsr     (a2)
 ToolkitInit:
         move.w  6(a3),d0                            ; Its initialisation
         beq.s   ToolkitDone

@@ -11,7 +11,9 @@ Written 14th December 2026. The plan is `documents/plan.md` ; its order of work 
 | - | The display at 1024 x 768 60Hz, the QL at its 4:3 shape | PR #10, merged |
 | 6 | `control.py` : type, screen (font matching), ready, regs, peek, poke, reset | PR #11 |
 | 7 | The driver ROM and the drives : directories and MDV images | PR #12, merged |
-| 8 | The drive menu (F12), the MDV1_ / MDV2_ popups (F7 / F8), `ql.cfg` ; MDV images from other tools | pull request (this) |
+| 8 | The drive menu (F12), the MDV1_ / MDV2_ popups (F7 / F8), `ql.cfg` ; MDV images from other tools | PR #12, merged |
+| - | `software/` in the repository ; Toolkit II built in | PR #13, #14, merged |
+| 8 | `MOUNT` (SuperBASIC, in the driver ROM) | pull request (this) |
 
 ## Step 8, as it stands
 
@@ -21,14 +23,16 @@ Written 14th December 2026. The plan is `documents/plan.md` ; its order of work 
 - **Not yet checked** : the menu itself on screen (no key injection here).
 - MDV images : a file's header from its own block 0 (Psion's directories have type 0) ; sectors with a bad header checksum but a good block header checksum ; byte swapped images. Of `software/mdvs`, all but `Mdv*Dump` ones (pi, urql, ql_pawn_*) and asimov now read. pitman, qstar, crazy, crazy2 and picole need Toolkit II (`TK2_EXT`, `LRESPR`, `EW`) : now built in, put in the resident procedure area by the driver ROM (`documents/roms.md`). Pitman and QStar checked with both ROMs. The start key (F1 / F2) is timed from the driver ROM's start (TRAP_STARTED) : under JS, Toolkit II's start up lost the one pressed before.
 - On the board : Quill (`quill.mdv`, its boot changed to `MDV=1` ; `software/mdvs/psion/quill.mdv` replaced) boots from MDV1_ with JS, from `ql.cfg` at power on.
+- Step 7 on the board : a directory drive (DIR, LRUN, SAVE, DELETE) checked.
+- `MOUNT drive [,name$]` : CA.GTSTR, then TRAP_MOUNT. The vectors $110 and $116 hold the routines' addresses (`jsr (a2)`), not less $4000.
+- Demos (step 12) : SuperBASIC wherever possible.
 - Decided : the driver ROM stays at $C000. JS doesn't look for a ROM at $10000 (only $C000, then $C0000 up), Minerva does.
 
 ## To do next
 
 1. Check the menu on the PC's window and on the board.
-2. **Step 7 on the board** : make a directory (`control.py mkdir`, `put`), `mount 1` it, `{f1}`, LOAD / SAVE / EXEC / DIR an image.
-3. **`MOUNT`** : a SuperBASIC keyword in the driver ROM (the rest of step 8).
-4. Not done in step 7 : DIR of a subdirectory alone (`dir mdv1_games_` lists the whole drive) ; FS.RENAM is only reachable from programs (neither ROM has RENAME).
+2. **Step 9** : sound (the BEEP generator), joysticks, `KEYROW`.
+3. Not done in step 7 : DIR of a subdirectory alone (`dir mdv1_games_` lists the whole drive). (RENAME, from Toolkit II, works on both kinds of drive.)
 
 ## Notes
 

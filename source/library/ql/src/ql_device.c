@@ -32,16 +32,21 @@
 //      resident procedure area : Toolkit size gives its size in D1 (0 : none), Toolkit
 //      copy copies it to A0. Then Started : the start key (F1 / F2) is timed from then.
 //
+//      MOUNT drive [,name$] (SuperBASIC) : D3 parameters as strings at A1, each a word
+//      length then the characters, to an even address.
+//
 
 #include <ctype.h>
+#include <stdlib.h>
 #include "ql_drive.h"
 
 #define CHANNEL_MAGIC   (0x514C4644)                                                // "QLFD"
 #define FILES_MAX       (32)                                                        // Open at once, at most
 
-enum { TRAP_RESET = 0,TRAP_OPEN,TRAP_IO,TRAP_CLOSE,TRAP_FORMAT,TRAP_TOOLKIT_SIZE,TRAP_TOOLKIT_COPY,TRAP_STARTED }; // As driver.asm
+enum { TRAP_RESET = 0,TRAP_OPEN,TRAP_IO,TRAP_CLOSE,TRAP_FORMAT,TRAP_TOOLKIT_SIZE,TRAP_TOOLKIT_COPY,TRAP_STARTED,TRAP_MOUNT }; // As driver.asm
 
 static QLFILE files[FILES_MAX];
+static int32_t _MountKeyword(void);
 static const uint8_t *toolkit = NULL;                                               // Toolkit II, NULL : none
 static uint32_t toolkitSize = 0;
 static struct {
@@ -397,6 +402,7 @@ void QLDeviceTrap(uint8_t entry) {
         case TRAP_TOOLKIT_COPY:
             for (uint32_t i = 0;i < toolkitSize;i++) QLWrite(A(0) + i,toolkit[i]);
             break;
+        case TRAP_MOUNT:    e = _MountKeyword();break;
         case TRAP_STARTED:                                                          // The F1 / F2 timed from now.
             IPCRestartStartKey();
             break;
@@ -416,6 +422,28 @@ void QLDeviceReset(void) {
         if (files[i].inUse) _Free(&files[i]);
     }
     for (int d = 0;d < QL_DRIVES;d++) QLImageFlush(d);
+}
+
+/**
+ * @brief      MOUNT drive [,name$] : the drive (1-8), and a directory or MDV image on the
+ *             storage ("" or none empties it).
+ */
+static int32_t _MountKeyword(void) {
+    uint32_t a = A(1);
+    char text[2][FS_MAXFILENAMESIZE + 1];
+    if (D(3) < 1 || D(3) > 2) return ERR_BP;
+    for (uint32_t p = 0;p < 2;p++) {
+        text[p][0] = '\0';
+        if (p >= D(3)) continue;
+        uint32_t n = (QLRead(a) << 8) | QLRead(a + 1);
+        if (n > FS_MAXFILENAMESIZE) return ERR_BN;
+        for (uint32_t i = 0;i < n;i++) text[p][i] = QLRead(a + 2 + i);
+        text[p][n] = '\0';
+        a += 2 + ((n + 1) & ~1);
+    }
+    int drive = atoi(text[0]);
+    if (drive < 1 || drive > QL_DRIVES) return ERR_BP;
+    return QLMount(drive - 1,text[1]) ? 0 : ERR_NF;
 }
 
 /**
