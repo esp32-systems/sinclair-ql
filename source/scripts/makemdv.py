@@ -53,13 +53,28 @@ class MDVImage:
             self.Format(medium)
         else:
             self.data = bytearray(data[:len(data) - len(data) % RECORD_SIZE])
-            self.records = {}
-            for r in range(len(self.data) // RECORD_SIZE):
-                p = self.data[r * RECORD_SIZE:(r + 1) * RECORD_SIZE]
-                if p[12] == 0xFF and Checksum(p[12:26]) == p[26:28] and p[13] < SECTORS and p[13] not in self.records:
-                    self.records[p[13]] = r
-            if 0 not in self.records:
-                raise MDVError("Not a formatted MDV image")
+            self.swapped = False
+            if not self._FindSectors():                                         # Its bytes swapped in pairs ?
+                self._Swap()
+                self.swapped = True
+                if not self._FindSectors():
+                    raise MDVError("Not a formatted MDV image")
+
+    #
+    #       A sector : $FF at 12, and a good header checksum, or block header checksum
+    #       (some images, made by other tools, have every header checksum wrong).
+    #
+    def _FindSectors(self):
+        self.records = {}
+        for r in range(len(self.data) // RECORD_SIZE):
+            p = self.data[r * RECORD_SIZE:(r + 1) * RECORD_SIZE]
+            good = Checksum(p[12:26]) == p[26:28] or Checksum(p[40:42]) == p[42:44]
+            if p[12] == 0xFF and good and p[13] < SECTORS and p[13] not in self.records:
+                self.records[p[13]] = r
+        return 0 in self.records
+
+    def _Swap(self):
+        self.data[0::2],self.data[1::2] = self.data[1::2],self.data[0::2]
 
     #
     #       Sectors and blocks
@@ -124,12 +139,18 @@ class MDVImage:
         length = struct.unpack(">I",d[:4])[0] if len(d) >= 4 else 0
         return [(n,d[n * 64:n * 64 + 64]) for n in range(1,length // 64)]
 
+    def Header(self,n,entry):                                                   # A file's header : its own, from its
+        d = self.ReadFile(n)[:64]                                               # block 0, as QDOS reads it (the
+        return d if len(d) == 64 and struct.unpack(">I",d[:4])[0] >= 64 else entry   # directory's copy can differ).
+
     def Files(self):                                                            # [(name, length, type, data space)]
         out = []
         for n,e in self.Entries():
             length = struct.unpack(">I",e[:4])[0]
             if length > 0:
                 name = e[16:16 + struct.unpack(">H",e[14:16])[0]].decode("latin-1")
+                e = self.Header(n,e)
+                length = struct.unpack(">I",e[:4])[0]
                 out.append((name,length - 64,e[5],struct.unpack(">I",e[6:10])[0]))
         return out
 
@@ -144,7 +165,7 @@ class MDVImage:
         n = self.Find(name)
         if n is None:
             raise MDVError("{0} is not on the cartridge".format(name))
-        e = dict(self.Entries())[n]
+        e = self.Header(n,dict(self.Entries())[n])
         length = struct.unpack(">I",e[:4])[0]
         return self.ReadFile(n)[64:length],e[5],struct.unpack(">I",e[6:10])[0]
 
@@ -206,8 +227,12 @@ class MDVImage:
         self.Assign(0,FILE_MAP,0)
         self.WriteFile(0,struct.pack(">I",64).ljust(64,b"\0"))
 
-    def Bytes(self):
-        return bytes(self.data)
+    def Bytes(self):                                                            # (Swapped back, if it was.)
+        if not getattr(self,"swapped",False):
+            return bytes(self.data)
+        d = bytearray(self.data)
+        d[0::2],d[1::2] = self.data[1::2],self.data[0::2]
+        return bytes(d)
 
 def PutFile(image,path,name = None):                                            # A PC file onto a cartridge
     data,type,dataSpace = SplitTrailer(open(path,"rb").read())
