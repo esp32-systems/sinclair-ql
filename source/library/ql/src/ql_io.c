@@ -13,13 +13,13 @@
 //      $18000-$18003       ZX8302 : the clock, transmit control, the IPC link
 //      $18020-$18023       ZX8302 : status, interrupts, microdrive and serial data
 //      $18063              ZX8301 : the display control register (write only)
-//      $1C000-$1FFFF       Expansion I/O : nothing yet (the driver ROM's traps, later)
+//      $1C000-$1FFFF       Expansion I/O : a write is the driver ROM's trap (ql_device.c)
 //
 //      Only those addresses are decoded : anything else in $18000-$1BFFF reads 0 and
 //      writes are ignored.
 //
 
-#include "ql_module_local.h"
+#include "ql_drive.h"
 
 #define IS_ZX8302(a)    (((a) >= 0x18000 && (a) <= 0x18003) || ((a) >= 0x18020 && (a) <= 0x18023))
 
@@ -43,4 +43,5 @@ void QLIOWrite(uint32_t address,uint8_t data) {
     if (address == 0x18021 && (data & ZX8302_INT_FRAME)) QLStarted();
     if (IS_ZX8302(address)) ZX8302Write(address,data);
     else if (address == 0x18063) ZX8301Write(data);
+    else if (address >= 0x1C000) QLDeviceTrap(data);
 }

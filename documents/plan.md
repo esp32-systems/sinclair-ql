@@ -57,7 +57,7 @@ source/library/
                       ql_screen.c     the screen as text (for control.py screen, and "ready")
                       ql_drivemenu.c  the F12 menu, and the F7 / F8 MDV1_ / MDV2_ popups
                       ql_serial.c     SER1 on the UEXT connector / a TCP port
-source/rom/         The driver ROM, 68000 assembler (vasm), into C by bin2c.py
+source/rom/         The driver ROM, 68000 assembler (asl), into C by bin2c.py
 source/apps/ql/     The emulator ; and hello, testcpu, testdisplay, testinput, testsound, teststorage
 source/demos/       Demos : 68000 assembler and SuperBASIC
 source/scripts/     control.py, bin2c.py, makemdv.py, qlheader.py
@@ -119,11 +119,11 @@ The base 128K (the screen and the system variables) in internal memory, the 768K
 
 The exact register bits are to be checked against the QL Technical Guide and sQLux's source before writing them, and noted in `documents/library/zx8302.md`.
 
-### 3.5 Files : the driver ROM (ql_device.c, source/rom)
+### 3.5 Files : the driver ROM (ql_device.c)
 
 The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS loads device drivers from a ROM in the cartridge port at start up. So :
 
-- A small ROM, in 68000 assembler (vasm), at $0C000. At start up it links a directory device driver (open, close, I/O, format) and prints a line on the start screen.
+- A small ROM at $0C000. At start up it links a directory device driver (open, close, I/O, format) and prints a line on the start screen. It is `source/rom/driver.asm`, assembled with Alfred Arnold's AS (`asl`), made into C by `bin2c.py`. See `documents/library/drives.md`.
 - Each driver entry writes to a trap address in $1C000 (unused expansion I/O). `ql_device.c` does the work in C, with the 68000's registers, and returns QDOS's error code in D0. As with the C65 : the trap must leave the registers and flags as QDOS expects.
 - The driver is named `MDV`, linked ahead of the ROM's, so software that names `mdv1_` works. Drives MDV1_ to MDV8_.
 - Each drive is a directory on the SD card (`ql_directory.c`) or an MDV image (`ql_mdv.c`, the usual 174930 byte format, read and written at the sector level, not through emulated microdrive hardware), as the C65's units take a directory or a D64/D71/D81.
