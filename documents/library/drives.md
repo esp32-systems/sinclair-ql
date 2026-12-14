@@ -4,7 +4,14 @@
 
 Each drive holds a **directory** on the storage (the SD card, or `source/runtime/storage` on the PC), an **MDV image** (a name ending `.mdv`), or nothing. QDOS sees them all as microdrives : `LOAD mdv1_prog_bas`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `COPY`, `DELETE`, `FORMAT`, `OPEN_IN` / `OPEN_NEW` and the rest work on them, with either ROM. The QL's own microdrive hardware isn't emulated : the ROM's driver finds no cartridges.
 
-At start up the drives are those in `ql.cfg`. Without it, MDV1_ is the `default` directory, or `boot.mdv`, if there is one, so `mdv1_boot` runs. On the PC, `-mdv1 <name>` ... `-mdv8 <name>` choose for that run. `control.py mount`, `umount` and `drives` change them while the QL runs.
+At start up the drives are those in `ql.cfg`. Without it, MDV1_ is the `default` directory, or `boot.mdv`, if there is one, so `mdv1_boot` runs. On the PC, `-mdv1 <name>` ... `-mdv8 <name>` choose for that run. `control.py mount`, `umount` and `drives` change them while the QL runs, and so does SuperBASIC's `MOUNT` :
+
+```
+MOUNT 2,"games/qstar.mdv"     an MDV image (or a directory) on the storage in MDV2_
+MOUNT 2                       MDV2_ empty
+```
+
+`MOUNT` is in the driver ROM. A drive outside 1-8 is "bad parameter", a name not there "not found". It doesn't change `ql.cfg`.
 
 ## The drive menu
 
