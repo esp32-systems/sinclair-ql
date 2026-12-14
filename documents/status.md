@@ -27,7 +27,7 @@ Written 14th December 2026. The plan is `documents/plan.md` ; its order of work 
 - On the board : Quill (`quill.mdv`, its boot changed to `MDV=1` ; `software/mdvs/psion/quill.mdv` replaced) boots from MDV1_ with JS, from `ql.cfg` at power on.
 - Step 7 on the board : a directory drive (DIR, LRUN, SAVE, DELETE) checked.
 - `MOUNT drive [,name$]` : CA.GTSTR, then TRAP_MOUNT. The vectors $110 and $116 hold the routines' addresses (`jsr (a2)`), not less $4000.
-- Demos (step 14) : SuperBASIC wherever possible.
+- Demos (step 15) : SuperBASIC wherever possible.
 - Step 9 : `ipc_sound.c`, the beeper (sQLux's model of the 8049, documents/library/ipc.md) ; BEEPING checked with both ROMs headless, the frequencies in a test harness. Joysticks : gamepads and the keypad press the cursor keys / SPACE and F1-F5.
 - Step 10 : the speeds, `QLSetSpeed()` : 68000 cycles in each frame, shared out over the lines. 7.5MHz is 7.5MHz / 1.77 (`QL_BUS_FACTOR`) : the 68008's extra 4 cycles for each word, measured running SuperBASIC (the same with both ROMs). The ZX8301's contention isn't worked out (about a third of the bus traffic is to the base 128K : perhaps 10-20% more), and nothing is at the other speeds. `-speed`, the drive menu, `ql.cfg`. The start key is pressed only after the driver ROM's start, and after 7.5 million cycles at any speed (JS lost an earlier press at 7.5MHz). Measured, 900 passes of a BM7-like loop : 7.5MHz 36s on the PC, 38s on the board ; unlimited under 1s on the PC, 7s on the board (about 5.4 x a QL).
 - Decided : the driver ROM stays at $C000. JS doesn't look for a ROM at $10000 (only $C000, then $C0000 up), Minerva does.
