@@ -14,7 +14,7 @@
 //      flashing). It has one register, the display control register at $18063, which can
 //      only be written. See documents/library/zx8301.md
 //
-//      It is drawn a line at a time, doubled (1024 x 512) and centred on the display. Only
+//      It is drawn a line at a time, doubled across and tripled down (1024 x 768), filling the display. Only
 //      lines whose RAM has been written since they were drawn are drawn again : writes to
 //      $20000-$2FFFF mark their line with ZX8301_WRITTEN().
 //

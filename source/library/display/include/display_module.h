@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      display_module.h
-//      Purpose :   Display : the board's HDMI output, a 1280 x 720 60Hz RGB888 frame buffer.
+//      Purpose :   Display : the board's HDMI output, a 1024 x 768 60Hz RGB888 frame buffer.
 //      Date :      11th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -15,8 +15,8 @@
 
 #include "common_module.h"
 
-#define DSP_WIDTH           (1280)                                                  // Pixels across
-#define DSP_HEIGHT          (720)                                                   // Lines down
+#define DSP_WIDTH           (1024)                                                  // Pixels across
+#define DSP_HEIGHT          (768)                                                   // Lines down
 #define DSP_BYTES_PER_PIXEL (3)                                                     // RGB888 : blue, green, red in memory.
 #define DSP_STRIDE          (DSP_WIDTH * DSP_BYTES_PER_PIXEL)                       // Bytes from one line to the next.
 

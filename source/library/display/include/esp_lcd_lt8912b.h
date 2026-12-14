@@ -191,43 +191,54 @@ bool esp_lcd_panel_lt8912b_is_ready(esp_lcd_panel_t *panel);
 /**
  * @brief Video timing configuration structure (1024x768 60Hz)
  *
+ * The DPI clock is its source divided by a whole number, so 60MHz (240MHz / 4) : with
+ * totals near VESA's (1344 x 806 at 65MHz), 1240 x 806 is 60.0Hz, lines at 48.4kHz.
  */
+#define LT8912B_1024X768_HFP      24
+#define LT8912B_1024X768_HSW      96
+#define LT8912B_1024X768_HBP      96
+#define LT8912B_1024X768_HTOTAL   (1024 + LT8912B_1024X768_HFP + LT8912B_1024X768_HSW + LT8912B_1024X768_HBP)
+#define LT8912B_1024X768_VFP      3
+#define LT8912B_1024X768_VSW      6
+#define LT8912B_1024X768_VBP      29
+#define LT8912B_1024X768_VTOTAL   (768 + LT8912B_1024X768_VFP + LT8912B_1024X768_VSW + LT8912B_1024X768_VBP)
+
 #define ESP_LCD_LT8912B_VIDEO_TIMING_1024x768_60Hz() \
     {                               \
-        .hfp            = 48,       \
-        .hs             = 32,      \
-        .hbp            = 80,      \
+        .hfp            = LT8912B_1024X768_HFP,      \
+        .hs             = LT8912B_1024X768_HSW,      \
+        .hbp            = LT8912B_1024X768_HBP,      \
         .hact           = 1024,     \
-        .htotal         = 1184,     \
-        .vfp            = 3,        \
-        .vs             = 4,        \
-        .vbp            = 15,       \
+        .htotal         = LT8912B_1024X768_HTOTAL,   \
+        .vfp            = LT8912B_1024X768_VFP,      \
+        .vs             = LT8912B_1024X768_VSW,      \
+        .vbp            = LT8912B_1024X768_VBP,      \
         .vact           = 768,      \
-        .vtotal         = 790,      \
+        .vtotal         = LT8912B_1024X768_VTOTAL,   \
         .h_polarity     = 1,        \
         .v_polarity     = 0,        \
         .vic            = 0,        \
         .aspect_ratio   = LT8912B_ASPECT_RATION_4_3, \
-        .pclk_mhz       = 56,    \
+        .pclk_mhz       = 60,       \
     }
 
 #define LT8912B_1024x768_PANEL_60HZ_DPI_CONFIG() LT8912B_1024x768_PANEL_60HZ_DPI_CONFIG_WITH_FBS(1)
 #define LT8912B_1024x768_PANEL_60HZ_DPI_CONFIG_WITH_FBS(NUM_FBS) \
     {                           \
-        .dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_DEFAULT,       \
-        .dpi_clock_freq_mhz = 56,                          \
+        .dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_PLL_F240M,     \
+        .dpi_clock_freq_mhz = 60,                          \
         .virtual_channel = 0,                              \
         .in_color_format = LCD_COLOR_PIXEL_FORMAT_RGB888,     \
         .num_fbs = NUM_FBS,                                      \
         .video_timing = {                                  \
             .h_size = 1024,                       \
             .v_size = 768,                       \
-            .hsync_back_porch = 80,                        \
-            .hsync_pulse_width = 32,                      \
-            .hsync_front_porch = 48,                       \
-            .vsync_back_porch = 15,                        \
-            .vsync_pulse_width = 4,                        \
-            .vsync_front_porch = 3,                        \
+            .hsync_back_porch = LT8912B_1024X768_HBP,      \
+            .hsync_pulse_width = LT8912B_1024X768_HSW,     \
+            .hsync_front_porch = LT8912B_1024X768_HFP,     \
+            .vsync_back_porch = LT8912B_1024X768_VBP,      \
+            .vsync_pulse_width = LT8912B_1024X768_VSW,     \
+            .vsync_front_porch = LT8912B_1024X768_VFP,     \
         },                                                 \
         .flags.disable_lp = true,                          \
     }

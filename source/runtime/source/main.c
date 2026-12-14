@@ -19,7 +19,7 @@
 
 bool isAppRunning = true;
 
-#define FRAME_RATE  (60)                                                            // As the board's display (1280x720, 60Hz).
+#define FRAME_RATE  (60)                                                            // As the board's display (1024x768, 60Hz).
 
 static uint32_t nextUpdateTime = 0,firstFrameTime = 0,frameNumber = 0;
 

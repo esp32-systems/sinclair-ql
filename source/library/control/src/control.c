@@ -30,7 +30,7 @@
 //      RENAME <old> <new>
 //      MKDIR <dir>
 //      PAUSE, RESUME               Stop and start the QL
-//      SHOT <file>                 The display, as a PPM file (1280 x 720) on the storage
+//      SHOT <file>                 The display, as a PPM file (1024 x 768) on the storage
 //
 //      The QL's own commands (TYPE, SCREEN, REGS, PEEK, POKE, MOUNT, RESET ...) come with
 //      the machine.

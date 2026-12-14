@@ -104,7 +104,7 @@ The base 128K (the screen and the system variables) in internal memory, the 768K
 
 - Display control register ($18063) : mode 4 (512 x 256, 4 colours) or mode 8 (256 x 256, 8 colours, flashing), screen 0 or 1, blank.
 - Mode 4 : a word is 8 pixels, green bits in the high byte, red in the low. Mode 8 : a word is 4 pixels, green and flash in the high byte, red and blue in the low.
-- Output : 512 x 256 doubled to 1024 x 512, centred in 1280 x 720, with a border. Mode 8's 256 pixels are 4 wide.
+- Output : 512 x 256, doubled across and tripled down to 1024 x 768 (the display, at 1024 x 768 60Hz) : the 4:3 shape of a real QL. Mode 8's 256 pixels are 4 wide.
 - Drawn a line at a time from RAM, as vic3 is, with the C65's row-to-PSRAM DMA path on the board. The QL has no raster interrupts, so a line at a time is exact enough. Only redraw lines whose RAM has been written (the C65's last optimisation) : most frames nothing changes.
 
 ### 3.4 ZX8302 and the IPC
