@@ -26,8 +26,10 @@
 //          564-565 Its checksum
 //          566-685 Padding ($5A)
 //
-//      A checksum is the sum of the bytes plus $0F0F, low byte first. Only records with
-//      $FF at 12 and a good header checksum are sectors.
+//      A checksum is the sum of the bytes plus $0F0F, low byte first. Records with $FF at
+//      12 and a good header checksum are sectors ; so are those with a good block header
+//      checksum, as some images (made by other tools) have every header checksum wrong.
+//      An image with its bytes swapped in pairs is read, and written back, as it is.
 //
 //      Sector 0's block is the map : for each sector, its file and block ($F8 0 the map,
 //      $FD free). File 0 is the directory : 64 bytes for each file, file n's at n * 64,
@@ -63,6 +65,7 @@ typedef struct _Image {
     uint32_t size;
     int16_t record[SECTORS];                                                        // Each sector's record, -1 none
     bool changed;
+    bool swapped;                                                                   // Its bytes swapped in pairs
 } IMAGE;
 
 // *******************************************************************************************
@@ -175,6 +178,27 @@ static uint32_t _WriteStream(IMAGE *m,int file,uint8_t *blocks,uint32_t at,const
 // *******************************************************************************************
 
 /**
+ * @brief      Find the sectors : a header ($FF at 12), and a good header or block header
+ *             checksum.
+ *
+ * @return     false if there is no sector 0 (the map).
+ */
+static bool _FindSectors(IMAGE *m) {
+    for (int s = 0;s < SECTORS;s++) m->record[s] = -1;
+    for (uint32_t r = 0;r < m->size / RECORD_SIZE;r++) {
+        uint8_t *p = m->data + r * RECORD_SIZE;
+        if (p[AT_HEADER] != 0xFF || p[AT_SECTOR] >= SECTORS) continue;
+        if (!_Checks(p,AT_HEADER,14) && !_Checks(p,AT_FILE,2)) continue;
+        if (m->record[p[AT_SECTOR]] < 0) m->record[p[AT_SECTOR]] = r;
+    }
+    return m->record[0] >= 0;
+}
+
+static void _Swap(IMAGE *m) {                                                       // Swap the bytes in pairs.
+    for (uint32_t i = 0;i + 1 < m->size;i += 2) { uint8_t t = m->data[i];m->data[i] = m->data[i+1];m->data[i+1] = t; }
+}
+
+/**
  * @brief      The drive's image, read from the storage when first used.
  *
  * @return     NULL if it can't be read, or isn't an MDV image.
@@ -193,13 +217,11 @@ static IMAGE *_Image(int drive) {
     while (size < RECORDS * RECORD_SIZE && (n = FSRead(h,m->data + size,RECORDS * RECORD_SIZE - size)) > 0) size += n;
     FSClose(h);
     m->size = size - size % RECORD_SIZE;
-    for (int s = 0;s < SECTORS;s++) m->record[s] = -1;
-    for (uint32_t r = 0;r < m->size / RECORD_SIZE;r++) {                           // The sectors.
-        uint8_t *p = m->data + r * RECORD_SIZE;
-        if (p[AT_HEADER] != 0xFF || !_Checks(p,AT_HEADER,14) || p[AT_SECTOR] >= SECTORS) continue;
-        if (m->record[p[AT_SECTOR]] < 0) m->record[p[AT_SECTOR]] = r;
+    if (!_FindSectors(m)) {                                                         // Its bytes swapped ?
+        _Swap(m);
+        m->swapped = true;
+        if (!_FindSectors(m)) { free(m->data);free(m);return NULL; }               // No map : not formatted.
     }
-    if (m->record[0] < 0) { free(m->data);free(m);return NULL; }                   // No map : not formatted.
     QLDriveSetImage(drive,m);
     return m;
 }
@@ -214,7 +236,9 @@ void QLImageFlush(int drive) {
     int32_t h = FSOpen((char *)path);
     if (h < 0 && FSCreate((char *)path) >= 0) h = FSOpen((char *)path);
     if (h < 0) return;
+    if (m->swapped) _Swap(m);                                                       // (As it was.)
     if (FSWrite(h,m->data,m->size) == (int32_t)m->size) m->changed = false;
+    if (m->swapped) _Swap(m);
     FSClose(h);
 }
 
@@ -290,7 +314,9 @@ static int32_t _Open(QLFILE *f,int key) {
     if (n >= 0 && key != KEY_OVERWRITE) {                                           // Old
         f->fileNumber = n;
         _Blocks(m,n,f->blocks);
-        f->length = _Long(entry) - 64;
+        if (f->blocks[0] != NONE) _ReadStream(m,f->blocks,0,entry,64);             // Its own header, as QDOS's
+        if (_Long(entry) < 64) _FindFile(m,f->name,entry);                          // driver reads : the directory's
+        f->length = _Long(entry) - 64;                                              // copy can differ (type 0).
         f->access = entry[4];f->type = entry[5];
         f->dataSpace = _Long(entry + 6);f->extra = _Long(entry + 10);
         f->updated = _Long(entry + 52);
