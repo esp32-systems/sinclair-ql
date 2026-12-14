@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      The grid is drawn on the display's frame buffer (display_module.h), which both the
-//      board and the runtime have : three times size (1224 x 696), in the middle. What was
+//      board and the runtime have : twice size across and three times down (816 x 696), as the QL's pixels, in the middle. What was
 //      there is kept when it is first shown, and put back when it goes, so the display is
 //      as the application left it. Only the cells that change are drawn.
 //
@@ -24,9 +24,10 @@
 #include "cpu_debugger.h"
 #include "debugger_local.h"
 
-#define SCALE           (3)
-#define AREA_WIDTH      (GRID_WIDTH * CELL_WIDTH * SCALE)                           // The grid, on the display.
-#define AREA_HEIGHT     (GRID_HEIGHT * CELL_HEIGHT * SCALE)
+#define SCALE_X         (2)                                                         // Font pixels, as display pixels
+#define SCALE_Y         (3)                                                         // (the QL's shape).
+#define AREA_WIDTH      (GRID_WIDTH * CELL_WIDTH * SCALE_X)                         // The grid, on the display.
+#define AREA_HEIGHT     (GRID_HEIGHT * CELL_HEIGHT * SCALE_Y)
 #define X_ORIGIN        ((DSP_WIDTH - AREA_WIDTH) / 2)
 #define Y_ORIGIN        ((DSP_HEIGHT - AREA_HEIGHT) / 2)
 
@@ -72,13 +73,13 @@ static void Fill(uint8_t *fb,int x,int y,int w,int h,int colour) {
  * @brief      Draw a row of the grid on the frame buffer.
  */
 static void DrawRow(uint8_t *fb,int row) {
-    int y = Y_ORIGIN + row * CELL_HEIGHT * SCALE;
-    Fill(fb,X_ORIGIN,y,AREA_WIDTH,CELL_HEIGHT * SCALE,DBG_BACKGROUND);
+    int y = Y_ORIGIN + row * CELL_HEIGHT * SCALE_Y;
+    Fill(fb,X_ORIGIN,y,AREA_WIDTH,CELL_HEIGHT * SCALE_Y,DBG_BACKGROUND);
     for (int col = 0;col < GRID_WIDTH;col++) {
         DBGCELL *cell = &dbgGrid[row][col];
-        int x = X_ORIGIN + (col * CELL_WIDTH + dbgRowShift[row]) * SCALE;
-        if (x + CELL_WIDTH * SCALE > X_ORIGIN + AREA_WIDTH) continue;               // (Shifted off the edge.)
-        if ((cell->colours & 15) != DBG_BACKGROUND) Fill(fb,x,y,CELL_WIDTH * SCALE,CELL_HEIGHT * SCALE,cell->colours & 15);
+        int x = X_ORIGIN + (col * CELL_WIDTH + dbgRowShift[row]) * SCALE_X;
+        if (x + CELL_WIDTH * SCALE_X > X_ORIGIN + AREA_WIDTH) continue;             // (Shifted off the edge.)
+        if ((cell->colours & 15) != DBG_BACKGROUND) Fill(fb,x,y,CELL_WIDTH * SCALE_X,CELL_HEIGHT * SCALE_Y,cell->colours & 15);
         const uint8_t *glyph = debuggerFont + (cell->character - 0x20) * 5;
         for (int column = 0;column < 5;column++) {                                  // Each column, runs of set pixels.
             uint8_t bits = glyph[column];
@@ -86,7 +87,7 @@ static void DrawRow(uint8_t *fb,int row) {
                 if ((bits & (1 << line)) == 0) { line++;continue; }
                 int start = line;
                 while (line < 7 && (bits & (1 << line)) != 0) line++;
-                Fill(fb,x + column * SCALE,y + start * SCALE,SCALE,(line - start) * SCALE,cell->colours >> 4);
+                Fill(fb,x + column * SCALE_X,y + start * SCALE_Y,SCALE_X,(line - start) * SCALE_Y,cell->colours >> 4);
             }
         }
     }
@@ -141,6 +142,6 @@ void DBGPlatformShow(void) {
         }
     }
     if (first >= 0) {
-        DSPFlush(Y_ORIGIN + first * CELL_HEIGHT * SCALE,(last - first + 1) * CELL_HEIGHT * SCALE);
+        DSPFlush(Y_ORIGIN + first * CELL_HEIGHT * SCALE_Y,(last - first + 1) * CELL_HEIGHT * SCALE_Y);
     }
 }

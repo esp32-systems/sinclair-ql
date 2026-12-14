@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      display.c
-//      Purpose :   The HDMI display : MIPI DSI to the LT8912B bridge, 1280 x 720 60Hz.
+//      Purpose :   The HDMI display : MIPI DSI to the LT8912B bridge, 1024 x 768 60Hz.
 //      Date :      11th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -143,10 +143,10 @@ void DSPInitialise(void) {
         .avi = CreateIO(LT8912B_IO_I2C_AVI_ADDRESS),
     };
 
-    esp_lcd_dpi_panel_config_t dpiConfig = LT8912B_1280x720_PANEL_60HZ_DPI_CONFIG_WITH_FBS(1);
+    esp_lcd_dpi_panel_config_t dpiConfig = LT8912B_1024x768_PANEL_60HZ_DPI_CONFIG_WITH_FBS(1);
     lt8912b_vendor_config_t vendorConfig = {
         .mipi_config = { .dsi_bus = dsiBus,.dpi_config = &dpiConfig,.lane_num = DSI_LANES },
-        .video_timing = ESP_LCD_LT8912B_VIDEO_TIMING_1280x720_60Hz(),
+        .video_timing = ESP_LCD_LT8912B_VIDEO_TIMING_1024x768_60Hz(),
     };
     esp_lcd_panel_dev_config_t panelConfig = {
         .bits_per_pixel = 24,
