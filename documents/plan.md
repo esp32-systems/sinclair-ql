@@ -74,7 +74,7 @@ Our own 68000 core, in the house style, as the 4510 is.
 - **The whole 68000** : every instruction, the addressing modes, exceptions (address error, illegal, privilege, trace, TRAP, the line A and line F traps QDOS extensions use), supervisor and user mode, autovectored interrupts, STOP. A 68008 is a 68000 with an 8 bit bus, so it is the same code.
 - **Fast** : memory reads and writes are byte, word and long, inlined for RAM and ROM, a call only for I/O ; flags worked out when needed where that is faster ; the main loop as the 4510's (the interrupt lines and stop tested once each instruction).
 - **The disassembler** from the same table, for the debugger and `control.py`.
-- **Breakpoints** : the PC tested against the break addresses each instruction. The debugger is in every build (F10, section 3.8), so the test is always made : its cost measured on the board in step 5.
+- **Breakpoints** : the PC tested against the break addresses each instruction, in a build with the debugger. The `ql` app always has it (F10, section 3.8), so the test is always made there : its cost measured on the board in step 5.
 
 The 68008's 8 bit bus : each word access takes two bus cycles. The cycle counts are the 68000's plus 4 for each extra byte. The ZX8301 also takes RAM cycles from the CPU while it shows the screen (the QL's 128K runs at about half speed). A first version uses a fixed factor, tuned so that a SuperBASIC `FOR` loop runs at the QL's speed.
 
@@ -149,7 +149,7 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 - **Serial** : SER1 is the UEXT connector on the board, a TCP port (`-serial`) on the PC. SER2 later.
 - **The drive menu** (F12, a popup) : the drives, an image or a directory in each, the ROM (JS or Minerva : changing it resets the QL), the speed, the start mode (1, 2 or Ask), reset, reset and run `mdv1_boot`. Over the QL's screen ; the QL stops while it is open ; the commit bottom right.
 - **MDV1_ and MDV2_** (F7 and F8, popups) : choose what is in that drive, an MDV image or a directory on the SD card, without opening the whole drive menu. The QL stops while one is open.
-- **The debugger** (F10, always enabled : in every build, not only those with `CPU_DEBUGGER`) : registers, disassembly, memory, step, step over, breakpoint, reset, Tab for the QL's screen.
+- **The debugger** (F10, always enabled : the `ql` app is always built with it, board and PC) : registers, disassembly, memory, step, step over, breakpoint, reset, Tab for the QL's screen.
 - **The keys** : the QL has F1-F5 only, so the PC's F6-F12 are free for these. F7, F8, F10 and F12 are the emulator's ; the QL never sees them.
 - **Speed** : the 68008 at **7.5MHz (the default, the QL's own)**, 10MHz, 16MHz, 20MHz or **unlimited** (flat out : frames as fast as they can be run, drawn every 50th of a second). Chosen with `-speed 7.5|10|16|20|unlimited` (`-fast` is `-speed unlimited`), in the drive menu, and by a write to a control address the driver ROM documents. The choice is kept in `ql.cfg` with the ROM's. The frame stays 50Hz : a faster speed runs more cycles in each frame. If the host can't keep up, the QL runs as fast as it can (flat out, the board's is about 23.5MHz in 68000 cycles, before step 10's bus timing). The RAM test at start up is always run flat out.
 - **Not done** (to go in limits.md) : network (QLAN), real microdrive hardware, the 8049 itself, Thor / Aurora / SMSQ/E graphics, mouse.

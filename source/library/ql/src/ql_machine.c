@@ -58,6 +58,11 @@ static inline __attribute__((always_inline)) uint16_t _Read16(uint32_t a) {     
     return (QLIORead(a) << 8) | QLIORead(a + 1);
 }
 
+static uint8_t _Peek8(uint32_t a) {                                                 // For the debugger : the I/O reads 0.
+    uint8_t *p = readPage[PAGE(a)];
+    return (p != NULL) ? p[a & 0xFFFF] : 0x00;
+}
+
 static inline __attribute__((always_inline)) void _Write8(uint32_t a,uint8_t d) {
     uint32_t page = PAGE(a);
     uint8_t *p = writePage[page];
@@ -85,6 +90,7 @@ static inline __attribute__((always_inline)) void _Write16(uint32_t a,uint16_t d
 #define CPU_READ16(a)       _Read16(a)
 #define CPU_WRITE8(a,d)     _Write8(a,d)
 #define CPU_WRITE16(a,d)    _Write16(a,d)
+#define CPU_PEEK8(a)        _Peek8(a)
 #include "cpu_execute.h"
 
 /**
@@ -213,7 +219,11 @@ uint64_t qlTimeCPU,qlTimeVideo;
 
 bool QLRunScanline(void) {
     uint64_t t0 = COMClockMicroseconds();
+    #ifdef CPU_DEBUGGER
+    if (line < ZX8301_LINES && !DBGIsShowing()) ZX8301DrawLine(line);               // (Not over the debugger.)
+    #else
     if (line < ZX8301_LINES) ZX8301DrawLine(line);
+    #endif
     uint64_t t1 = COMClockMicroseconds();
     while (cyclesOver < QL_LINE_CYCLES) cyclesOver += CPUExecute(QL_LINE_CYCLES - cyclesOver);
     cyclesOver -= QL_LINE_CYCLES;
