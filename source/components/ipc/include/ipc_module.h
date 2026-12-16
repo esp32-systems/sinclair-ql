@@ -35,6 +35,8 @@ void IPCRestartStartKey(void);                                                  
 void IPCSetStartPolls(int polls);                                                   // How many polls (frames) it waits
 int IPCKeysWaiting(void);                                                           // Keys not yet read by the QL
 uint32_t IPCKeysRead(void);                                                         // Keys read since the reset
+int IPCSerialRoom(int port);                                                        // Room to receive on SER1, SER2 (0, 1) :
+void IPCSerialReceive(int port,uint8_t byte);                                       // none if the QL hasn't opened it
 void IPCSoundInitialise(void);                                                      // The beeper to the sound part (ipc_sound.c)
 void IPCSoundStart(const uint8_t *parameters);                                      // Command 10's 8 bytes
 void IPCSoundStop(void);

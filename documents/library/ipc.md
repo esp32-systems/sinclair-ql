@@ -100,7 +100,7 @@ Nothing is pressed for the QL: the F1/F2 question waits for a key. `-monitor` pr
 | Status, keyboard, KEYROW, random, test | Done |
 | Sound (BEEP) | Done (`ipc_sound.c`) |
 | Joysticks | Done (`ql_keyboard.c`) |
-| Serial receive | Not yet (step 11): there is never anything to read |
+| Serial receive | Done (`serial.md`) |
 
 ## Interface (`ipc_module.h`)
 
@@ -110,4 +110,5 @@ Nothing is pressed for the QL: the F1/F2 question waits for a key. `-monitor` pr
 | `IPCLink(bit)` | One transfer: the 68008's bit in, the IPC's bit back |
 | `IPCSetKeyboard(rows,held)` | The matrix, and whether a key is held |
 | `IPCPressKey(code,modifiers)` | A key pressed |
+| `IPCSerialRoom(port)`, `IPCSerialReceive(port,byte)` | Bytes received on SER1 or SER2 (0 or 1) |
 | `IPCSetStartKey(code)` | F1 or F2, pressed when starting |

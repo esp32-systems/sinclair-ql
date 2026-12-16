@@ -36,6 +36,10 @@
 
 #define STATUS_KEY      (0x01)                                                      // Status bits : keys, or one held,
 #define STATUS_SOUND    (0x02)                                                      // sound playing
+#define STATUS_SER1     (0x10)                                                      // bytes received on SER1 (SER2 0x20)
+#define SERIAL_MAX      (64)                                                        // Bytes received, waiting to be read
+#define SERIAL_REPLY    (24)                                                        // At most this many in each reply (the
+                                                                                    // ROMs read when they have room for 25)
 #define KEYS_MAX        (16)                                                        // Keys waiting to be read
 #define KEYS_REPLY      (7)                                                         // At most this many in each reply
 #define START_POLLS     (50)                                                        // The start key : a second after
@@ -58,6 +62,7 @@ static uint8_t keyboard[8];                                                     
 static bool keyHeld;
 static uint8_t keys[KEYS_MAX][2];                                                   // Modifiers, code
 static int keyCount,keyStart;
+static struct { bool open;uint8_t data[SERIAL_MAX];int count,start; } serial[2];    // SER1, SER2 : received
 static int startKey = -1;
 static int polls;
 static int startPolls = START_POLLS;
@@ -72,7 +77,24 @@ void IPCReset(void) {
     bitsWanted = 4;bitsHad = 0;in[0] = 0;
     keyCount = keyStart = 0;
     polls = 0;keysRead = 0;started = false;
+    for (int i = 0;i < 2;i++) { serial[i].open = false;serial[i].count = 0; }
     IPCSoundStop();
+}
+
+/**
+ * @return     How many more bytes can be received on SER1 or SER2 (0 or 1) : none if the
+ *             QL hasn't opened it.
+ */
+int IPCSerialRoom(int port) {
+    return serial[port].open ? SERIAL_MAX - serial[port].count : 0;
+}
+
+/**
+ * @brief      A byte received on SER1 or SER2 (0 or 1) : lost if there is no room.
+ */
+void IPCSerialReceive(int port,uint8_t byte) {
+    if (IPCSerialRoom(port) == 0) return;
+    serial[port].data[(serial[port].start + serial[port].count++) % SERIAL_MAX] = byte;
 }
 
 /**
@@ -164,11 +186,24 @@ static void _Command(void) {
     switch (command) {
         case 1:                                                                     // Status
             if (++polls == startPolls && started && startKey >= 0) IPCPressKey(startKey,0);
-            _Reply(((keyCount > 0 || keyHeld) ? STATUS_KEY : 0) | (IPCSoundPlaying() ? STATUS_SOUND : 0),8);
+            _Reply(((keyCount > 0 || keyHeld) ? STATUS_KEY : 0) | (IPCSoundPlaying() ? STATUS_SOUND : 0) |
+                   (serial[0].count > 0 ? STATUS_SER1 : 0) | (serial[1].count > 0 ? STATUS_SER1 << 1 : 0),8);
             break;
-        case 6:case 7:                                                              // Serial : nothing received.
-            _Reply(0,8);
+        case 2:case 3:                                                              // Open SER1, SER2
+            serial[command - 2].open = true;serial[command - 2].count = 0;
             break;
+        case 4:case 5:                                                              // Close them
+            serial[command - 4].open = false;serial[command - 4].count = 0;
+            break;
+        case 6:case 7: {                                                            // Read what they have received
+            int p = command - 6,n = serial[p].count < SERIAL_REPLY ? serial[p].count : SERIAL_REPLY;
+            _Reply(n,8);
+            while (n-- > 0) {
+                _Reply(serial[p].data[serial[p].start],8);
+                serial[p].start = (serial[p].start + 1) % SERIAL_MAX;serial[p].count--;
+            }
+            break;
+        }
         case 8: {                                                                   // The keyboard
             int n = keyCount < KEYS_REPLY ? keyCount : KEYS_REPLY;
             _Reply(n | (keyHeld ? 8 : 0),4);

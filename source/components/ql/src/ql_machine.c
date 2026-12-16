@@ -158,7 +158,7 @@ bool QLInitialise(const uint8_t *romImage) {
         writePage[p] = (p == 0) ? NULL : m;
     }
     ZX8301Initialise(ram);
-    ZX8302Initialise(_Interrupt,IPCLink);
+    ZX8302Initialise(_Interrupt,IPCLink,QLSerialSend,QLSerialBaud);
     IPCSoundInitialise();                                                           // The beeper is the sound.
     ZX8302SetClock(QLLocalTime());
     QLReset();
@@ -273,6 +273,7 @@ bool QLRunScanline(void) {
     while (cyclesOver < lineCycles) cyclesOver += CPUExecute(lineCycles - cyclesOver);
     cyclesOver -= lineCycles;
     qlTimeVideo += t1 - t0;qlTimeCPU += COMClockMicroseconds() - t1;
+    ZX8302Line();                                                                   // The serial transmitter
     if (++line == ZX8301_LINES) ZX8302Interrupt(ZX8302_INT_FRAME);
     if (line < QL_FRAME_LINES) return false;
     line = 0;
@@ -292,6 +293,7 @@ void QLRunFrame(void) {
     while (!QLRunScanline()) {}
     QLKeyboardUpdate();
     QLTypeUpdate();
+    QLSerialUpdate();
     IPCSoundFrame();
 }
 
