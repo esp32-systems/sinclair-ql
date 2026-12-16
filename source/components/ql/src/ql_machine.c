@@ -15,7 +15,7 @@
 //          $0C000-$0FFFF   The ROM cartridge port (empty : reads 0)
 //          $10000-$1FFFF   I/O (ql_io.c)
 //          $20000-$3FFFF   RAM, 128K : the screens at $20000 and $28000
-//          $40000-$FFFFF   Expansion RAM, 768K
+//          $40000-$FFFFF   Expansion RAM, 768K (or 512K, 256K, none : QLSetMemory())
 //
 //      It is 16 pages of 64K : each page is memory (a pointer for reading, and one for
 //      writing, NULL for the ROM) or the I/O. The ROM and the 128K are in the board's
@@ -134,6 +134,51 @@ static uint8_t *_Allocate(uint32_t size,bool internal) {
     #endif
 }
 
+//
+//      The sizes of RAM : the QL's 128K alone, or with 256K, 512K or 768K of expansion.
+//
+static const int memorySizes[] = { 128,384,640,896 };
+#define MEMORY_SIZES    ((int)(sizeof(memorySizes) / sizeof(memorySizes[0])))
+
+static int memory = QL_MEMORY_DEFAULT;                                              // K of RAM now,
+static int nextMemory = QL_MEMORY_DEFAULT;                                          // and from the next reset
+
+bool QLMemoryIsSize(int size) {
+    for (int i = 0;i < MEMORY_SIZES;i++) if (memorySizes[i] == size) return true;
+    return false;
+}
+
+int QLMemoryStep(int size,int step) {
+    int n = 0;
+    for (int i = 0;i < MEMORY_SIZES;i++) if (memorySizes[i] == size) n = i;
+    return memorySizes[(n + MEMORY_SIZES + step) % MEMORY_SIZES];
+}
+
+void QLSetMemory(int size) {
+    if (QLMemoryIsSize(size)) nextMemory = size;
+}
+
+int QLGetMemory(void) {
+    return memory;
+}
+
+/**
+ * @brief      What is in each 64K page. With no memory there, it reads 0 and writes are
+ *             lost : that is where the ROM's RAM test stops.
+ */
+static void _MapMemory(void) {
+    memory = nextMemory;
+    int end = 2 + memory / 64;                                                      // The page after the RAM
+    for (int p = 0;p < 16;p++) {
+        uint8_t *m = NULL;
+        if (p == 0) m = rom;
+        if (p == 2 || p == 3) m = ram + (p - 2) * 0x10000;
+        if (p >= 4 && p < end) m = expansion + (p - 4) * 0x10000;
+        readPage[p] = m;
+        writePage[p] = (p == 0) ? NULL : m;
+    }
+}
+
 /**
  * @brief      Set up the machine, and reset it.
  *
@@ -149,14 +194,6 @@ bool QLInitialise(const uint8_t *romImage) {
     memset(rom,0,0x10000);
     memset(ram,0,QL_RAM_SIZE);
     memcpy(rom,romImage,QL_ROM_SIZE);
-    for (int p = 0;p < 16;p++) {
-        uint8_t *m = NULL;
-        if (p == 0) m = rom;
-        if (p == 2 || p == 3) m = ram + (p - 2) * 0x10000;
-        if (p >= 4) m = expansion + (p - 4) * 0x10000;
-        readPage[p] = m;
-        writePage[p] = (p == 0) ? NULL : m;
-    }
     ZX8301Initialise(ram);
     ZX8302Initialise(_Interrupt,IPCLink,QLSerialSend,QLSerialBaud);
     IPCSoundInitialise();                                                           // The beeper is the sound.
@@ -188,9 +225,11 @@ void QLSetCartridge(const uint8_t *data,uint32_t size) {
 }
 
 /**
- * @brief      Reset the machine : the RAM is cleared, as at power on.
+ * @brief      Reset the machine : the RAM is cleared, as at power on, and is the size last
+ *             chosen.
  */
 void QLReset(void) {
+    _MapMemory();
     memset(ram,0,QL_RAM_SIZE);
     memset(expansion,0,QL_EXPANSION_SIZE);
     ZX8301Reset();

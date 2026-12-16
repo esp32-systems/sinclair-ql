@@ -13,6 +13,7 @@
 //
 //          rom minerva             minerva or js
 //          speed 7.5               7.5, 10, 16, 20 (MHz) or unlimited (flat out)
+//          memory 896              K of RAM : 128, 384, 640 or 896
 //          start ask               ask, monitor (F1) or tv (F2)
 //          mdv1 default            What is in each drive : a directory or an MDV image
 //          mdv2 games.mdv          (a drive not named is empty)
@@ -21,6 +22,7 @@
 //      "boot.mdv") if there is one.
 //
 
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <ctype.h>
@@ -30,7 +32,7 @@
 #define CONFIG_FILE     "ql.cfg"
 #define CONFIG_MAX      (2048)                                                      // The file, at most
 
-QLCONFIG qlConfig;                                                                  // All 0 : Minerva, 7.5MHz, ask
+QLCONFIG qlConfig = { .memory = QL_MEMORY_DEFAULT };                                // The rest 0 : Minerva, 7.5MHz, ask
 
 static const char *startNames[] = { "ask","monitor","tv" };
 
@@ -47,6 +49,7 @@ static void _Line(char *line) {
     while (n > 0 && isspace((unsigned char)value[n-1])) value[--n] = '\0';
     if (strcasecmp(line,"rom") == 0) qlConfig.js = strcasecmp(value,"js") == 0;
     if (strcasecmp(line,"speed") == 0 && QLSpeedFromName(value) >= 0) qlConfig.speed = QLSpeedFromName(value);
+    if (strcasecmp(line,"memory") == 0 && QLMemoryIsSize(atoi(value))) qlConfig.memory = atoi(value);
     if (strcasecmp(line,"start") == 0) {
         for (int i = 0;i < 3;i++) if (strcasecmp(value,startNames[i]) == 0) qlConfig.start = i;
     }
@@ -91,8 +94,8 @@ bool QLConfigLoad(void) {
 bool QLConfigSave(void) {
     if (!STGIsAvailable()) return false;
     static char text[CONFIG_MAX + 256];
-    int n = snprintf(text,sizeof(text),"rom %s\nspeed %s\nstart %s\n",qlConfig.js ? "js" : "minerva",
-                     QLSpeedName(qlConfig.speed),startNames[qlConfig.start]);
+    int n = snprintf(text,sizeof(text),"rom %s\nspeed %s\nmemory %d\nstart %s\n",qlConfig.js ? "js" : "minerva",
+                     QLSpeedName(qlConfig.speed),qlConfig.memory,startNames[qlConfig.start]);
     for (int d = 0;d < QL_DRIVES;d++) {
         strcpy(qlConfig.drives[d],QLGetMount(d));
         if (qlConfig.drives[d][0] != '\0' && n < CONFIG_MAX) {

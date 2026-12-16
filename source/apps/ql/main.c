@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      Runs the QL in real time, a frame every 50th of a second. The ROM, the speed, the
-//      start mode and the drives are ql.cfg's (the drive menu's, F12) : without it, Minerva
+//      memory, the start mode and the drives are ql.cfg's (the drive menu's, F12) : without it, Minerva
 //      at 7.5MHz, waiting for F1 or F2, MDV1_ "default" (or "boot.mdv") if there is one.
 //      In the runtime, these options can be given too (as make run ARGS="..."), for this run :
 //
@@ -18,9 +18,11 @@
 //          -minerva            Start with the Minerva ROM
 //          -rom <file>         The ROM (a file on the PC, 48K) instead of the ones built in
 //          -speed <speed>      7.5 (the QL's), 10, 16, 20 (MHz) or unlimited
+//          -memory <size>      K of RAM : 128, 384, 640 or 896
 //          -fast               Run flat out (-speed unlimited)
 //          -monitor            Answer the start up question with F1 (monitor)
-//          -tv                 Answer it with F2 (TV). Without either, it waits for a key.
+//          -tv                 Answer it with F2 (TV)
+//          -ask                Wait for a key (the default)
 //          -mdv1 <name> ...    What is in MDV1_ (to -mdv4) : a directory on the storage, or
 //                              an MDV image (.mdv).
 //
@@ -43,6 +45,7 @@ extern const uint32_t toolkitRom_size;
 static const char *romFile = NULL;
 static int romOption = -1;                                                          // -minerva 0, -js 1
 static int speedOption = -1;                                                        // -speed, -fast
+static int memoryOption = 0;                                                        // -memory
 static int startKey = -2;                                                           // F1 or F2 for the start up question
 static const char *mounts[QL_DRIVES];                                               // -mdv1 ... -mdv4
 
@@ -61,6 +64,10 @@ static void _Options(void) {
         }
         if (strcmp(option,"-monitor") == 0) startKey = QL_KEY_F1;
         if (strcmp(option,"-tv") == 0) startKey = QL_KEY_F2;
+        if (strcmp(option,"-ask") == 0) startKey = -1;
+        if (value != NULL && strcmp(option,"-memory") == 0) {
+            if (QLMemoryIsSize(atoi(value))) memoryOption = atoi(value); else LOG("-memory : 128, 384, 640 or 896");
+        }
         if (value != NULL && strcmp(option,"-rom") == 0) romFile = value;
         if (value != NULL && strncmp(option,"-mdv",4) == 0 && option[4] >= '1' && option[4] < '1' + QL_DRIVES && option[5] == '\0') {
             mounts[option[4] - '1'] = value;
@@ -99,6 +106,8 @@ int MAINPROGRAM(void) {
     _Options();
     if (romOption >= 0) qlConfig.js = (romOption == 1);
     if (speedOption >= 0) qlConfig.speed = speedOption;
+    if (memoryOption != 0) qlConfig.memory = memoryOption;
+    QLSetMemory(qlConfig.memory);
     if (startKey == -2) {
         startKey = (qlConfig.start == QL_START_MONITOR) ? QL_KEY_F1 : ((qlConfig.start == QL_START_TV) ? QL_KEY_F2 : -1);
     }
@@ -132,7 +141,7 @@ int MAINPROGRAM(void) {
     free(rom);                                                                      // (It is copied.)
     QLSetSpeed(qlConfig.speed);
     IPCSetStartKey(startKey);                                                       // F1 or F2 (-1, none) when starting
-    LOG("QL running at $%06X, the %s ROM",(unsigned)cpu68k.pc,romFile != NULL ? romFile : (useJS ? "JS" : "Minerva"));
+    LOG("QL running at $%06X, %dK, the %s ROM",(unsigned)cpu68k.pc,QLGetMemory(),romFile != NULL ? romFile : (useJS ? "JS" : "Minerva"));
     uint64_t next = COMClockMicroseconds(),busy = 0,cycles = cpu68k.totalCycles,timed = next;
     uint32_t frames = 0;
     while (COMAppRunning()) {

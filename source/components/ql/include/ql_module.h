@@ -21,6 +21,7 @@
 #define QL_RAM_SIZE         (0x20000)
 #define QL_EXPANSION_START  (0x40000)                                               // 768K expansion RAM at $40000
 #define QL_EXPANSION_SIZE   (0xC0000)
+#define QL_MEMORY_DEFAULT   (896)                                                   // K of RAM : all of it
 
 #define QL_CPU_HZ           (7500000)                                               // The 68008's clock
 #define QL_FRAME_HZ         (50)                                                    // Frames a second (PAL)
@@ -38,6 +39,10 @@
 
 bool QLInitialise(const uint8_t *rom);                                              // The machine, reset (rom : 48K)
 void QLReset(void);
+void QLSetMemory(int size);                                                         // K of RAM, from the next reset
+int QLGetMemory(void);                                                              // K of RAM now
+int QLMemoryStep(int size,int step);                                                // The size before (-1) or after (1)
+bool QLMemoryIsSize(int size);                                                      // 128, 384, 640 or 896
 void QLSetRom(const uint8_t *rom);                                                   // Another ROM (48K), and reset
 void QLSetCartridge(const uint8_t *data,uint32_t size);                             // A ROM at $C000 (the drives)
 void QLSetToolkit(const uint8_t *data,uint32_t size);                               // Toolkit II (NULL none), at start up
@@ -72,6 +77,7 @@ int QLScreenText(char *buffer,int size);                                        
 typedef struct _QLConfig {                                                          // The settings (ql.cfg)
     bool js;                                                                        // The JS ROM, not Minerva
     int speed;                                                                      // QL_SPEED_...
+    int memory;                                                                     // K of RAM
     int start;                                                                      // QL_START_...
     bool found;                                                                     // ql.cfg was there
     char drives[QL_DRIVES][QL_PATH_MAX + 1];                                        // What is in each, "" nothing

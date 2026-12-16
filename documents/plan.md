@@ -94,7 +94,7 @@ Testing, as `test/` was for the 4510 against xemu :
 | $18000-$1BFFF | ZX8301 / ZX8302 |
 | $1C000-$1FFFF | Expansion I/O : the driver ROM's trap addresses |
 | $20000-$3FFFF | 128K RAM. Screen 0 at $20000, screen 1 at $28000 |
-| $40000-$FFFFF | Expansion RAM, 768K : **896K in all**, as a QL with a Trump Card |
+| $40000-$FFFFF | Expansion RAM, 768K : **896K in all**, as a QL with a Trump Card (or less : 128K, 384K, 640K, in the drive menu or `-memory`) |
 
 All the expansion space is RAM, as on a Trump Card, so there is no expansion ROM space at $C0000 : the driver ROM is in the cartridge port. Both ROMs find and use the 896K at start up.
 
@@ -182,7 +182,7 @@ Each step ends with something that can be seen and checked, and goes in as its o
 10. **Timing** : the 68008 bus and ZX8301 contention, so the QL runs at its own speed (at 7.5MHz only : not worked out at the other speeds) ; the speeds (7.5, 10, 16, 20MHz, unlimited) ; flat out measured on the board and the PC.
 11. **Serial** : SER1 on UEXT / TCP.
 12. **The hard drive** : `WIN1_`, a directory on the storage device (section 3.5) : the driver, sub-directories and `MAKE_DIR`, the drive menu, `ql.cfg`, `-win1`. `LOAD`, `SAVE`, `DIR`, `EXEC` and `LRUN` on it, with both ROMs.
-14. **SMSQ/E : finding out** (a study, not the work) : SMSQ/E needs at least a Gold Card. Step 13 is part of one ; from SMSQ/E's sources, what else of the Gold Card it uses (its ROM and loader, clock, floppy controller, registers) ; what its licence allows (built in, or loaded from the SD card) ; how the drives would work under it ; whether other emulators run it. The result : how big the work is, and whether to do it, written into this plan.
+14. **SMSQ/E : finding out** (a study, not the work) : SMSQ/E needs at least a Gold Card (`documents/goldcard.md`). Step 13 is part of one ; from SMSQ/E's sources, what else of the Gold Card it uses (its ROM and loader, clock, floppy controller, registers) ; what its licence allows (built in, or loaded from the SD card) ; how the drives would work under it ; whether other emulators run it. The result : how big the work is, and whether to do it, written into this plan.
 15. **The demos** : in SuperBASIC wherever possible, 68000 assembler only for what SuperBASIC can't do : `helloworld`, keyboard, sound, graphics in mode 4 and mode 8, on `boot.mdv` with a menu. One assembler example (`helloworld`, QDOS traps) shows how it is done.
 16. **The documents** : README table, system.info, gettingstarted, limits, install, library/*.md, scripts/*.md.
 

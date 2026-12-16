@@ -22,10 +22,11 @@ F12 opens the drive menu over the QL's screen. The QL stops while it is open.
 | MDV1_ ... MDV4_ | What is in each drive. ENTER chooses one, DELETE empties it. |
 | ROM | Minerva or JS. If it is changed, the QL is reset with the new one when the menu closes. (With `-rom`, it can't be changed.) |
 | Speed | 7.5MHz (the QL's own), 10, 16, 20MHz or unlimited (flat out). |
+| Memory | 128K (the QL's own), 384K, 640K or 896K. If it is changed, the QL is reset with it when the menu closes. |
 | Start | What answers the F1 / F2 question at start up : Ask (the QL waits for a key), 1 (F1, monitor) or 2 (F2, TV). |
 | Reset | Reset the QL : it runs `mdv1_boot` if there is one. R does it too. |
 
-Up and down move, and left and right change the ROM, the speed and the start. ESC or F12 closes it. Choosing a drive lists the directories and `.mdv` images on the storage, from where that drive is. `(this directory)` puts the directory shown in the drive, `(empty)` empties it, ENTER on a directory goes into it, ESC goes back.
+Up and down move, and left and right change the ROM, the speed, the memory and the start. ESC or F12 closes it. Choosing a drive lists the directories and `.mdv` images on the storage, from where that drive is. `(this directory)` puts the directory shown in the drive, `(empty)` empties it, ENTER on a directory goes into it, ESC goes back.
 
 F7 and F8 open that list for MDV1_ and MDV2_ alone. ESC closes it.
 
@@ -38,12 +39,13 @@ Every change made in the drive menu is written to `ql.cfg`, on the storage, and 
 ```
 rom minerva             minerva or js
 speed 7.5               7.5, 10, 16, 20 or unlimited
+memory 896              K of RAM : 128, 384, 640 or 896
 start ask               ask, monitor or tv
 mdv1 default            what is in each drive (a drive not named is empty)
 mdv2 games/arcade.mdv
 ```
 
-The command line's `-js`, `-minerva`, `-speed`, `-fast`, `-monitor`, `-tv` and `-mdv1` ... `-mdv4` change these for that run only. They are written to `ql.cfg` only if the drive menu then changes something.
+The command line's `-js`, `-minerva`, `-speed`, `-fast`, `-memory`, `-monitor`, `-tv`, `-ask` and `-mdv1` ... `-mdv4` change these for that run only. They are written to `ql.cfg` only if the drive menu then changes something.
 
 ## The driver ROM
 

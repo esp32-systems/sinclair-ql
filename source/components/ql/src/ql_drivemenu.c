@@ -16,12 +16,14 @@
 //          ROM                 Minerva or JS : if changed, the QL is reset with it when the
 //                              menu closes.
 //          Speed               7.5MHz (the QL's own), 10, 16, 20MHz or unlimited (flat out).
+//          Memory              128K (the QL's own), 384K, 640K or 896K : as the ROM, used
+//                              when the menu closes.
 //          Start               What answers the QL's F1 / F2 question : Ask (it waits for
 //                              a key), 1 (F1, monitor) or 2 (F2, TV).
 //          Reset               Reset the QL (it runs mdv1_boot, if there is one).
 //
 //          Up, down            Move
-//          Left, right         Change the setting (ROM, speed, start)
+//          Left, right         Change the setting (ROM, speed, memory, start)
 //          ENTER               Choose (a drive's contents, or reset)
 //          R                   Reset
 //          ESC, F12            Close it
@@ -71,9 +73,10 @@
 
 #define ITEM_ROM        (QL_DRIVES)                                                 // The menu : the drives, then these
 #define ITEM_SPEED      (QL_DRIVES + 1)
-#define ITEM_START      (QL_DRIVES + 2)
-#define ITEM_RESET      (QL_DRIVES + 3)
-#define ITEMS           (QL_DRIVES + 4)
+#define ITEM_MEMORY     (QL_DRIVES + 2)
+#define ITEM_START      (QL_DRIVES + 3)
+#define ITEM_RESET      (QL_DRIVES + 4)
+#define ITEMS           (QL_DRIVES + 5)
 
 typedef struct {
     char name[FS_MAXFILENAMESIZE+1];
@@ -233,6 +236,7 @@ static void _MenuText(void) {
         if (i < QL_DRIVES) snprintf(line,sizeof(line)," MDV%d_  %s",i + 1,_Mount(i));
         if (i == ITEM_ROM) snprintf(line,sizeof(line)," ROM    %s",roms[0] == NULL ? "(-rom)" : (qlConfig.js ? "JS" : "Minerva"));
         if (i == ITEM_SPEED) snprintf(line,sizeof(line)," Speed  %s",speedNames[QLGetSpeed()]);
+        if (i == ITEM_MEMORY) snprintf(line,sizeof(line)," Memory %dK%s",qlConfig.memory,qlConfig.memory == 128 ? " (the QL's)" : "");
         if (i == ITEM_START) snprintf(line,sizeof(line)," Start  %s",starts[qlConfig.start]);
         if (i == ITEM_RESET) snprintf(line,sizeof(line)," Reset");
         _Print(row,line);
@@ -240,7 +244,7 @@ static void _MenuText(void) {
     }
     _Print(2 + QL_DRIVES,"");
     for (int row = 3 + ITEMS;row < ROWS - 3;row++) _Print(row,"");
-    _Print(ROWS - 3,"LEFT RIGHT change the ROM, speed or start");
+    _Print(ROWS - 3,"LEFT RIGHT change the setting");
     _Print(ROWS - 2,"ENTER choose  DELETE empty the drive  R reset");
     _Print(ROWS - 1,"ESC or F12 close");
 }
@@ -322,6 +326,7 @@ static bool _AnyKeyDown(void) {
 static void _Close(void) {
     page = CLOSED;releasing = true;
     if (romChanged) QLSetRom(roms[qlConfig.js ? 1 : 0]);                            // Another ROM : this resets the QL.
+    else if (qlConfig.memory != QLGetMemory()) QLReset();                           // (Either has the new memory.)
     romChanged = false;
     SNDMute(false);
     ZX8301RedrawAll();                                                              // Draw the whole QL screen again.
@@ -383,6 +388,9 @@ static void _ChangeItem(int step) {
     } else if (item == ITEM_SPEED) {
         QLSetSpeed((QLGetSpeed() + QL_SPEEDS + step) % QL_SPEEDS);
         qlConfig.speed = QLGetSpeed();
+    } else if (item == ITEM_MEMORY) {                                               // Used when the menu closes
+        qlConfig.memory = QLMemoryStep(qlConfig.memory,step);
+        QLSetMemory(qlConfig.memory);
     } else if (item == ITEM_START) {
         qlConfig.start = (qlConfig.start + 3 + step) % 3;
         IPCSetStartKey(qlConfig.start == QL_START_MONITOR ? QL_KEY_F1 : (qlConfig.start == QL_START_TV ? QL_KEY_F2 : -1));
