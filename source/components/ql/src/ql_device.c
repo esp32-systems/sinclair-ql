@@ -13,7 +13,7 @@
 //      calls its initialisation. That links a directory device driver named MDV, ahead of
 //      the ROM's own, so MDV1_ to MDV4_ are ours. The initialisation writes TRAP_RESET :
 //      no files are open. Each of its entries writes a byte to
-//      $1C000, which calls QLDeviceTrap() : the work is done here, in C, with the 68008's
+//      $1BF00, which calls QLDeviceTrap() : the work is done here, in C, with the 68008's
 //      registers, and the error code put in D0. The ROM sets the flags from D0 and returns.
 //
 //      The ROM is source/rom/driver.asm. Its entries, as the QL Technical Guide's
@@ -382,7 +382,7 @@ static int32_t _Format(void) {
 // *******************************************************************************************
 
 /**
- * @brief      The driver ROM wrote to $1C000 : do that entry's work.
+ * @brief      The driver ROM wrote to QL_TRAP_ADDRESS : do that entry's work.
  *
  * @param[in]  entry  TRAP_RESET ...
  */
@@ -397,7 +397,7 @@ void QLDeviceTrap(uint8_t entry) {
         case TRAP_CLOSE:    e = _Close();break;
         case TRAP_FORMAT:   e = _Format();break;
         case TRAP_TOOLKIT_SIZE:
-            D(1) = (toolkit != NULL) ? toolkitSize : 0;
+            D(1) = (toolkit != NULL && QLGetMachine() == QL_MACHINE_QL) ? toolkitSize : 0;  // (The Gold Card has its own.)
             break;
         case TRAP_TOOLKIT_COPY:
             for (uint32_t i = 0;i < toolkitSize;i++) QLWrite(A(0) + i,toolkit[i]);

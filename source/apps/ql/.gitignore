@@ -3,3 +3,4 @@ minerva_rom.c
 js_rom.c
 driver_rom.c
 toolkit_rom.c
+gold_rom.c

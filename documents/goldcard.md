@@ -1,6 +1,6 @@
 # The Gold Card
 
-What is known about Miracle Systems' Gold Card (1990 : a 16MHz 68000, 2MB, a floppy disk controller and a clock), for running the QL as one : a choice in the drive menu beside the present 896K QL. Written 16th December 2026, before any of it was built.
+What is known about Miracle Systems' Gold Card (1990 : a 16MHz 68000, 2MB, a floppy disk controller and a clock), for running the QL as one : a choice in the drive menu beside the present 896K QL. Written 16th December 2026, before any of it was built ; what was found starting it is at the end.
 
 Each fact is marked where it isn't from source code : **(disassembled)** was read out of the ROM, **(to check)** is inferred, and nothing here has been run yet.
 
@@ -129,3 +129,11 @@ Modest, as the card's own ROM does the work : a second memory map, a clock chip,
 What could make it larger : a patch that doesn't fit one of our ROMs ; the 32K of the card's ROM with no source doing something at start up that isn't seen here ; our driver and the card's getting in each other's way. All three show as soon as it is started on the PC, so that is the next step.
 
 SMSQ/E (the plan's step 14) is loaded over a running Gold Card, so this is the first part of that too. It brings its own drivers, so our drives would need a driver for it.
+
+## Starting it (step 2)
+
+- It starts with JS and with Minerva, and shows "Gold Card V2.49". The clock works (`DATE$`).
+- **The 68000's prefetch** : the card's last instructions are `sf $1C060` (map the ROMs out) and `jmp (a1)`. The 68000 has the JMP already ; this CPU reads it after the write, from the new map. So the boot section stays at $C000 until the end of that scanline.
+- **The address error** : patching Minerva's RESET (its code `RESET / MOVEM.L 0,A0/A1 / JMP (A1)` is at $190), the patcher works out an address from the patch value, $4E71, before knowing the patch doesn't need one, and reads a word at $21071. Minerva's handler for the address error returns to the PC stacked. SingleStepTests stack the instruction's own address for `ADDA.W (A0),A0`, which runs it again, for ever. Motorola's manual says the PC stacked is 2 to 10 bytes past the instruction : with 2 more it carries on. Real Gold Cards ran this Minerva, so the tests are taken to be wrong there, but that is not yet decided.
+- **The card's Toolkit II is missing** : its functions are unknown names. Not yet looked into.
+- Under JS, the ROMs' names were shown twice at start up, but our driver's initialisation runs once.
