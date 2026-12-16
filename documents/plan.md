@@ -21,16 +21,16 @@ The C65 emulator is split into the hardware layer, the machine's parts and the t
 | C65 emulator | Sinclair QL | |
 | --- | --- | --- |
 | `source/environment/` | Copied | Makefiles, PlatformIO project, sdkconfig, `commit.cmake`, `download.cmake`. Names changed (`c65pc` → `qlpc`). |
-| `library/common display usb keyboard hid sound storage` | Copied | The hardware layer, board and PC (RUNTIME) versions. Unchanged but for names. |
+| `components/common display usb keyboard hid sound storage` | Copied | The hardware layer, board and PC (RUNTIME) versions. Unchanged but for names. |
 | `source/runtime/` | Copied | SDL3 runtime. |
-| `library/control` | Adapted | The protocol is kept. Registers, memory and screen commands are changed for the 68008 and the QL. |
+| `components/control` | Adapted | The protocol is kept. Registers, memory and screen commands are changed for the 68008 and the QL. |
 | `cpu4510/debugger` | Adapted | Same screen, keys and fonts. New register display (D0-D7, A0-A7, USP/SSP, SR, PC) and a 68000 disassembler. |
-| `c65_diskmenu.c` | Adapted | The drive menu : what is in MDV1_ to MDV8_, flat out, reset. |
+| `c65_diskmenu.c` | Adapted | The drive menu : what is in MDV1_ to MDV4_, flat out, reset. |
 | `c65_drive.c`, `c65_image.c` | Rewritten | Same idea, the trapped SD2IEC drive : here a QDOS device driver that traps to C. |
 | `scripts/control.py`, `bin2c.py` | Copied, adapted | |
 | `scripts/makedisk.py` | Replaced | `makemdv.py` (files to an MDV image). |
 | `scripts/basic.py` | Not needed | SuperBASIC programs are plain text. `LOAD` reads them as they are. |
-| `apps/hello test*` | Copied | Tests of the hardware layer. `testcpu` becomes a 68000 test. |
+| `apps/hello test*` | Copied, then removed | Tests of the hardware layer, used while it was made. |
 | `cpu4510`, `vic3`, `sid`, `cia`, `dma`, `c65` | Replaced | By `cpu68k`, `zx8301`, `zx8302`, `ipc`, `ql` (below). |
 
 The working rules come over too : every change through a pull request on Codeberg, the file header style, the commit message style, documents updated when what the user sees changes.
@@ -38,7 +38,7 @@ The working rules come over too : every change through a pull request on Codeber
 ## 3. The parts
 
 ```
-source/library/
+source/components/
     common display usb keyboard hid sound storage     (from the C65 emulator)
     control         control.py's server                (adapted)
     cpu68k          The 68008, its disassembler, debugger/
@@ -58,7 +58,7 @@ source/library/
                       ql_drivemenu.c  the F12 menu, and the F7 / F8 MDV1_ / MDV2_ popups
                       ql_serial.c     SER1 on the UEXT connector / a TCP port
 source/rom/         The driver ROM, 68000 assembler (asl), into C by bin2c.py
-source/apps/ql/     The emulator ; and hello, testcpu, testdisplay, testinput, testsound, teststorage
+source/apps/ql/     The emulator
 source/demos/       Demos : SuperBASIC wherever possible, 68000 assembler where it's needed
 source/scripts/     control.py, bin2c.py, makemdv.py, qlheader.py
 documents/          system.info, specification.md, limits.md, gettingstarted.md, install.md,
@@ -80,7 +80,7 @@ The 68008's 8 bit bus : each word access takes two bus cycles. The cycle counts 
 
 Testing, as `test/` was for the 4510 against xemu :
 
-- The SingleStepTests 680x0 suite (JSON : thousands of tests for each opcode, the registers and memory before and after, and the cycles, from a reference 68000). `make -C source/library/cpu68k/test` downloads it at a fixed commit and runs it all.
+- The SingleStepTests 680x0 suite (JSON : thousands of tests for each opcode, the registers and memory before and after, and the cycles, from a reference 68000). `make -C source/components/cpu68k/test` downloads it at a fixed commit and runs it all.
 - Random instructions against Musashi (MIT licence, so no licence question : used only in the test, not built into the emulator), as the 4510 was checked against xemu's CPU, for what the suite doesn't cover : sequences, exceptions, interrupts.
 - Then QDOS itself : JS and Minerva both booting is a broad test.
 
@@ -125,7 +125,7 @@ The C65 emulator traps the kernal's serial routines. The QL way is better : QDOS
 
 - A small ROM at $0C000. At start up it links a directory device driver (open, close, I/O, format) and prints a line on the start screen. It is `source/rom/driver.asm`, assembled with Alfred Arnold's AS (`asl`), made into C by `bin2c.py`. See `documents/library/drives.md`.
 - Each driver entry writes to a trap address in $1C000 (unused expansion I/O). `ql_device.c` does the work in C, with the 68000's registers, and returns QDOS's error code in D0. As with the C65 : the trap must leave the registers and flags as QDOS expects.
-- The driver is named `MDV`, linked ahead of the ROM's, so software that names `mdv1_` works. Drives MDV1_ to MDV8_.
+- The driver is named `MDV`, linked ahead of the ROM's, so software that names `mdv1_` works. Drives MDV1_ to MDV4_.
 - Each drive is a directory on the SD card (`ql_directory.c`) or an MDV image (`ql_mdv.c`, the usual 174930 byte format, read and written at the sector level, not through emulated microdrive hardware), as the C65's units take a directory or a D64/D71/D81.
 - QDOS file headers : file type and data space (for `EXEC`) kept with an executable file. The convention to use is the "XTcc" trailer that QL cross compilers use, so files can go between the PC and the QL. Names : QDOS's `_` as the PC's `/` in directories, at most 36 characters.
 - `default` directory (or `boot.mdv`) is MDV1_ at the start : QDOS runs `mdv1_boot` if it is there.
@@ -177,7 +177,7 @@ Each step ends with something that can be seen and checked, and goes in as its o
 5. **The debugger** for the 68008, on both, on F10 in every build. `-headless`, `-debug`.
 6. **control.py** : type, screen (the font matching), peek, poke, registers, reset, pause. The headless test of section 6 works.
 7. **The driver ROM and the drives** : directories first, then MDV images. `LOAD`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `mdv1_boot`. `control.py` copies files on and off.
-8. **The drive menu** (F12), the MDV1_ / MDV2_ popups (F7 / F8), `-mdv1` ... `-mdv8`, `MOUNT`.
+8. **The drive menu** (F12), the MDV1_ / MDV2_ popups (F7 / F8), `-mdv1` ... `-mdv4`, `MOUNT`.
 9. **Sound** : the BEEP generator. **Joysticks**, `KEYROW`.
 10. **Timing** : the 68008 bus and ZX8301 contention, so the QL runs at its own speed (at 7.5MHz only : not worked out at the other speeds) ; the speeds (7.5, 10, 16, 20MHz, unlimited) ; flat out measured on the board and the PC.
 11. **Serial** : SER1 on UEXT / TCP.

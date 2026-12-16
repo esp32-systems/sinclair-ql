@@ -1,6 +1,6 @@
 # control : the QL from the PC
 
-`source/library/control` on the QL's side, `source/scripts/control.py` on the PC's. They talk over the board's USB-C port (the log's port, which goes quiet while they do), or the runtime's TCP port 6565 with `-control`.
+`source/components/control` on the QL's side, `source/scripts/control.py` on the PC's. They talk over the board's USB-C port (the log's port, which goes quiet while they do), or the runtime's TCP port 6565 with `-control`.
 
 ```
 python3 source/scripts/control.py <command>          the board
@@ -13,6 +13,7 @@ python3 source/scripts/control.py -r <command>       the runtime
 | --- | --- |
 | `ready` | Exit status 0 if SuperBASIC is waiting for a line, 1 if not. `-w` waits for it (`-t` seconds, 30 by default) |
 | `type <text>` | Types text. `\n` or `{enter}` is ENTER. `{f1}`-`{f5}`, `{up}` `{down}` `{left}` `{right}`, `{esc}`, `{tab}`, `{del}` (CTRL + left) and `{break}` (CTRL + SPACE) are keys. `` ` `` or £ types £. `-w` waits until it is ready again |
+| `key <key> ...` | Presses keys of the PC keyboard, one after another: `f1`-`f12`, `up` `down` `left` `right`, `pageup` `pagedown`, `enter`, `esc`, `tab`, `space`, `delete`, `a`-`z`, `0`-`9`. Unlike `type`, these reach the emulator's own keys: the drive menu (`f12`), the popups (`f7`, `f8`) and the debugger (`f10`). `shot` then shows what is open |
 | `screen` | The screen as text |
 | `shot [local]` | The display as a PPM file |
 | `regs [reg=value ...]` | The CPU's registers, or changes them : D0-D7, A0-A7, PC, SR, USP, SSP |

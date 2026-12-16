@@ -10,7 +10,7 @@
 # *******************************************************************************************
 # *******************************************************************************************
 #
-#       It talks to the control part (library/control) over the board's USB-C port, or the
+#       It talks to the control part (components/control) over the board's USB-C port, or the
 #       runtime's TCP port (make run ARGS=-control). The board's log is off while it does.
 #
 #       Files on the storage (SD card) can be listed, copied, renamed and deleted, the
@@ -29,6 +29,7 @@ import makemdv
 
 DEFAULT_PORT = "COM3" if os.name == "nt" else "/dev/ttyACM0"
 RUNTIME_PORT = "tcp:localhost:6565"
+DRIVES = 4                                                                      # MDV1_ to MDV4_
 CHUNK = 4096                                                                    # Bytes a command carries
 
 class ControlError(Exception):
@@ -211,6 +212,19 @@ SPECIAL_KEYS = {
     "up":0x86,"down":0x87,"left":0x88,"right":0x89,"break":0x8A
 }
 
+#
+#       Keys of the keyboard itself, by USB code : the emulator's own, and its menus'.
+#
+KEYBOARD_KEYS = {
+    "enter":0x28,"esc":0x29,"tab":0x2B,"space":0x2C,"pageup":0x4B,"delete":0x4C,"pagedown":0x4E,
+    "right":0x4F,"left":0x50,"down":0x51,"up":0x52
+}
+KEYBOARD_KEYS.update({"f{0}".format(n):0x39 + n for n in range(1,13)})
+KEYBOARD_KEYS.update({chr(ord("a") + n):0x04 + n for n in range(26)})
+KEYBOARD_KEYS.update({"1234567890"[n]:0x1E + n for n in range(10)})
+
+KEY_TIME = 0.12                                                                 # A press is 60ms, then up as long.
+
 def TypeBytes(text):
     out = bytearray()
     for part in re.split(r"(\{[a-z0-9]+\})",text.replace("\\n","\n")):
@@ -263,7 +277,7 @@ class Controller:
 
     def SaveImage(self,name,image):                                             # Written back ; a drive using it
         self.storage.WriteAll(name,image.Bytes())                               # reads it again.
-        for drive in range(8):
+        for drive in range(DRIVES):
             if self.Where(drive).lstrip("/") == name.lstrip("/"):
                 self.link.Command("MOUNT",drive,Name(name))
 
@@ -284,6 +298,14 @@ class Controller:
                     time.sleep(0.05)
         if wait:
             self.WaitReady(timeout)
+
+    def Press(self,keys):                                                       # Keys of the keyboard, in turn
+        for key in keys:
+            if key.lower() not in KEYBOARD_KEYS:
+                raise ControlError("No key {0!r}".format(key))
+        for key in keys:
+            self.link.Command("KEY","{0:X}".format(KEYBOARD_KEYS[key.lower()]))
+            time.sleep(KEY_TIME)
 
     def WaitReady(self,timeout = 30):                                           # Ready, and the screen still
         end = time.time() + timeout
@@ -329,7 +351,7 @@ def Main():
   mdv rm <image> <name>         delete a file on an MDV image
   mdv new <image> [medium]      a new, empty, MDV image
 
-  mount <drive> <dir|image>     drive 1-8 is MDV1_-MDV8_ : a directory or an MDV image
+  mount <drive> <dir|image>     drive 1-4 is MDV1_-MDV4_ : a directory or an MDV image
                                 (.mdv) on the storage
   umount <drive>                empty a drive
   drives                        what is in each drive
@@ -339,6 +361,9 @@ def Main():
   type <text>                   type text : \\n or {enter} is ENTER ; {f1}-{f5} {up} {down}
                                 {left} {right} {esc} {tab} {del} {break} are keys. -w waits
                                 until it is ready again
+  key <key> ...                 press keys of the keyboard, the emulator's own too : f1-f12
+                                up down left right pageup pagedown enter esc tab space
+                                delete a-z 0-9 (f12 down enter ...)
   screen                        show the screen as text (the ROM's font, CSIZE 0,0)
   shot [local]                  the display, as a PPM file (default shot.ppm)
   regs [reg=value ...]          show the CPU's registers, or change them (D0-D7 A0-A7 PC
@@ -422,11 +447,11 @@ def Run(c,words,args):
         Need(words,1 if command == "umount" else 2,1 if command == "umount" else 2,
              "umount <drive>" if command == "umount" else "mount <drive> <dir|image>")
         drive = int(words[0]) - 1
-        if not 0 <= drive < 8:
-            raise ControlError("Drives are 1-8")
+        if not 0 <= drive < DRIVES:
+            raise ControlError("Drives are 1-4")
         c.link.Command("MOUNT",drive,*([Name(words[1])] if command == "mount" else []))
     elif command == "drives":
-        for drive in range(8):
+        for drive in range(DRIVES):
             print("MDV{0}_ : {1}".format(drive + 1,c.Where(drive) or "-"))
     elif command == "ready":
         Need(words,0,0,"ready")
@@ -436,6 +461,9 @@ def Run(c,words,args):
     elif command == "type":
         Need(words,1,999,"type <text>")
         c.Type(" ".join(words),args.wait,args.timeout)
+    elif command == "key":
+        Need(words,1,999,"key <key> ...")
+        c.Press(words)
     elif command == "screen":
         Need(words,0,0,"screen")
         for line in ScreenText(c.link.Command("SCREEN")):

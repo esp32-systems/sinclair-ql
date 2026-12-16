@@ -1,6 +1,6 @@
 # Status : where the work is, for resuming
 
-Written 14th December 2026. The plan is `documents/plan.md` ; its order of work is section 5.
+Written 14th December 2026, step 8 and what follows it on the 16th. The plan is `documents/plan.md` ; its order of work is section 5.
 
 ## Done
 
@@ -15,31 +15,32 @@ Written 14th December 2026. The plan is `documents/plan.md` ; its order of work 
 | - | `software/` in the repository ; Toolkit II built in | PR #13, #14, merged |
 | 8 | `MOUNT` (SuperBASIC, in the driver ROM) | PR #15, merged |
 | 9 | Sound (BEEP), joysticks ; KEYROW (done before) | PR #16, merged |
-| 10 | Timing : the speeds, the 68008's bus at 7.5MHz | pull request (this) |
+| 10 | Timing : the speeds, the 68008's bus at 7.5MHz | PR #17, merged |
 
 ## Step 8, as it stands
 
 - `ql_drivemenu.c` : F12, the drives, ROM (resets), speed (7.5, 10, 16, 20MHz / unlimited), start mode (Ask / 1 / 2), reset. F7 / F8 : the file list for MDV1_ / MDV2_. Drawn with the ROM's font (`QLFontAddress()`), redrawn only after a key. Not opened while the debugger is showing.
 - `ql_config.c` : `ql.cfg` read at start (then the command line overrides it), written at each change in the menu. `QLSetRom()` changes the ROM. `-minerva` added.
 - Checked on the PC, headless : `ql.cfg` chooses the ROM, the start key and the drives ; `-minerva`, `-mdv2` override it.
-- **Not yet checked** : the menu itself on screen (no key injection here).
+- The menu checked (16th December 2026) on the PC (headless) and the board, by `control.py key` (new : presses the PC keyboard's keys, F7-F12 too) and `shot` : every item, the file list, F7 / F8, closing, both ROMs, and `ql.cfg` read back at the next start.
+- Changed then : four drives, MDV1_ to MDV4_ (`QL_DRIVES`) ; left / right change the ROM, speed and start, a new ROM being used when the menu closes ; only the rows that change are drawn (the whole menu flashed at each key) ; the text a line lower in its row.
 - MDV images : a file's header from its own block 0 (Psion's directories have type 0) ; sectors with a bad header checksum but a good block header checksum ; byte swapped images. Of `software/mdvs`, all but `Mdv*Dump` ones (pi, urql, ql_pawn_*) and asimov now read. pitman, qstar, crazy, crazy2 and picole need Toolkit II (`TK2_EXT`, `LRESPR`, `EW`) : now built in, put in the resident procedure area by the driver ROM (`documents/roms.md`). Pitman and QStar checked with both ROMs. The start key (F1 / F2) is timed from the driver ROM's start (TRAP_STARTED) : under JS, Toolkit II's start up lost the one pressed before.
 - On the board : Quill (`quill.mdv`, its boot changed to `MDV=1` ; `software/mdvs/psion/quill.mdv` replaced) boots from MDV1_ with JS, from `ql.cfg` at power on.
 - Step 7 on the board : a directory drive (DIR, LRUN, SAVE, DELETE) checked.
 - `MOUNT drive [,name$]` : CA.GTSTR, then TRAP_MOUNT. The vectors $110 and $116 hold the routines' addresses (`jsr (a2)`), not less $4000.
 - Demos (step 15) : SuperBASIC wherever possible.
-- Step 9 : `ipc_sound.c`, the beeper (sQLux's model of the 8049, documents/library/ipc.md) ; BEEPING checked with both ROMs headless, the frequencies in a test harness. Joysticks : gamepads and the keypad press the cursor keys / SPACE and F1-F5.
+- Step 9 : `ipc_sound.c`, the beeper (it behaves as sQLux's model of the 8049, documents/library/ipc.md ; the code rewritten, 16th December) ; BEEPING checked with both ROMs headless, the frequencies in a test harness. Joysticks : gamepads and the keypad press the cursor keys / SPACE and F1-F5.
 - Step 10 : the speeds, `QLSetSpeed()` : 68000 cycles in each frame, shared out over the lines. 7.5MHz is 7.5MHz / 1.77 (`QL_BUS_FACTOR`) : the 68008's extra 4 cycles for each word, measured running SuperBASIC (the same with both ROMs). The ZX8301's contention isn't worked out (about a third of the bus traffic is to the base 128K : perhaps 10-20% more), and nothing is at the other speeds. `-speed`, the drive menu, `ql.cfg`. The start key is pressed only after the driver ROM's start, and after 7.5 million cycles at any speed (JS lost an earlier press at 7.5MHz). Measured, 900 passes of a BM7-like loop : 7.5MHz 36s on the PC, 38s on the board ; unlimited under 1s on the PC, 7s on the board (about 5.4 x a QL).
 - Decided : the driver ROM stays at $C000. JS doesn't look for a ROM at $10000 (only $C000, then $C0000 up), Minerva does.
 
 ## To do next
 
-1. Check the menu on the PC's window and on the board.
-2. Check the sound by ear, and the joysticks (a gamepad, the keypad), on the PC and the board.
-3. **Step 11** : serial. Then step 12, the hard drive (`WIN1_`, a directory).
-4. Not done in step 7 : DIR of a subdirectory alone (`dir mdv1_games_` lists the whole drive). (RENAME, from Toolkit II, works on both kinds of drive.)
+1. Check the sound by ear, and the joysticks (a gamepad, the keypad), on the PC and the board.
+2. **Step 11** : serial. Then step 12, the hard drive (`WIN1_`, a directory).
+3. Not done in step 7 : DIR of a subdirectory alone (`dir mdv1_games_` lists the whole drive). (RENAME, from Toolkit II, works on both kinds of drive.)
 
 ## Notes
 
+- 16th December : `source/library` is now `source/components` ; `hello` and the test apps are gone. The BCD arithmetic (`cpu_operations.h`) rewritten, as it was uQLx's.
 - `source/runtime/storage/` (the PC's storage) holds test files (`default/`, `images/`) that are not committed.
 - The test harness and tools used are in the session scratchpad, not the repository.

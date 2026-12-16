@@ -2,7 +2,7 @@
 ; *******************************************************************************************
 ;
 ;       Name :      driver.asm
-;       Purpose :   The driver ROM : MDV1_ to MDV8_, done by the emulator (ql_device.c).
+;       Purpose :   The driver ROM : MDV1_ to MDV4_, done by the emulator (ql_device.c).
 ;       Date :      14th December 2026
 ;       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 ;
@@ -13,7 +13,7 @@
 ;
 ;       QDOS starts a ROM in the cartridge port ($C000) at start up : it prints the name,
 ;       and calls the initialisation. That links a directory device driver named MDV,
-;       ahead of the ROM's own, so MDV1_ to MDV8_ are these. Each of its entries writes
+;       ahead of the ROM's own, so MDV1_ to MDV4_ are these. Each of its entries writes
 ;       its number to $1C000 : the emulator does the work in C, with the 68008's
 ;       registers, and puts QDOS's error code in D0. The flags are set from D0 here.
 ;
@@ -24,7 +24,7 @@
 ;       to answer the start up question is timed from then.
 ;
 ;       It adds one SuperBASIC procedure : MOUNT drive [,name$] puts a directory or MDV
-;       image on the storage in MDV1_ to MDV8_, or empties the drive. Its parameters are
+;       image on the storage in MDV1_ to MDV4_, or empties the drive. Its parameters are
 ;       fetched as strings (CA.GTSTR) : the emulator reads them (TRAP_MOUNT, A1 the first,
 ;       D3 how many) and gives the error code.
 ;
@@ -75,7 +75,7 @@ Header:
         dc.w    Keywords-Header                     ; SuperBASIC keywords
         dc.w    Initialise-Header                   ; The initialisation
         dc.w    NameEnd-Name                        ; The name, printed at start up
-Name:   dc.b    "Emulator drives MDV1_-MDV8_",10
+Name:   dc.b    "Emulator drives MDV1_-MDV4_",10
 NameEnd:
         align   2
 

@@ -1,6 +1,6 @@
 # ipc : the QL's 8049
 
-`source/library/ipc`. The QL's second processor is an Intel 8049, the IPC. It runs:
+`source/components/ipc`. The QL's second processor is an Intel 8049, the IPC. It runs:
 - the keyboard;
 - the sound (BEEP);
 - serial receive.
@@ -83,9 +83,9 @@ They are in the matrix (`KEYROW`) and are sent as keys, as the keyboard's are.
 
 Command 11 stops it. The status's bit 1 is set while it sounds (SuperBASIC's `BEEPING`). Checked with both ROMs : each BEEP parameter arrives where the table says.
 
-Times are the 8049's : 22917 ticks a second. The sound is a square wave, half a cycle ((pitch - 1) mod 256 + 10.6) ticks long : pitch 1 (BEEP's 0) is about 1081Hz, pitch 128 about 83Hz, and a higher pitch is a lower note. Every interval the pitch steps by grad_y from pitch 1 towards pitch 2 ; past it, the sweep starts again (wrap times, 15 for ever), then runs back. Randomness adds a random amount to each pitch stepped to, fuzziness to each half cycle.
+Times are the 8049's : 22917 ticks a second. The sound is a square wave, half a cycle ((pitch - 1) mod 256 + 10.6) ticks long : pitch 1 (BEEP's 0) is about 1081Hz, pitch 128 about 83Hz, and a higher pitch is a lower note. Every interval the pitch steps by grad_y from pitch 1 towards pitch 2 (from pitch 2 towards pitch 1 if it is negative) ; at the end, the same run is done again (wrap times, 15 for ever), then it turns round. A grad_y of -8 goes down 8 each time, through all 256 pitches. Randomness adds a random amount to the pitch at each interval, fuzziness to each half cycle.
 
-The timing and the sweep are sQLux's reading of the 8049 (`QL_sound.c`), not checked against a real QL. The QL User Guide gives BEEP's unit as 72 microseconds, sQLux 43.6 (1 / 22917 s) : sQLux's is used.
+How the 8049 behaves here (the timing and the sweep) was learnt from sQLux (`QL_sound.c`) ; the code is our own. It isn't checked against a real QL. The QL User Guide gives BEEP's unit as 72 microseconds, sQLux 43.6 (1 / 22917 s) : sQLux's is used.
 
 The sound task makes the samples, from the sound the IPC hands it. Whether a sound is playing (the status) is kept on the QL's side, counted down each frame of the QL's time (`IPCSoundFrame()`), so it is right with no sound output, muted (the drive menu, the debugger), or flat out.
 

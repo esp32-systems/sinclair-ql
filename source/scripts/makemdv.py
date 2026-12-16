@@ -14,7 +14,7 @@
 #       makemdv.py -l <image>               List an image
 #       makemdv.py -x <image> [name ...]    Copy files out of an image (all of them if none)
 #
-#       The image format is documented in source/library/ql/src/ql_mdv.c. Files on the PC
+#       The image format is documented in source/components/ql/src/ql_mdv.c. Files on the PC
 #       are named as on the QL with '.' as '_' (hello.bas is hello_bas). An executable
 #       (file type 1) is kept on the PC with its data space after it : "XTcc" and 4 bytes,
 #       as QL cross compilers make them. control.py uses the MDVImage class for its mdv

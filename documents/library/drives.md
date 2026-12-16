@@ -1,17 +1,17 @@
-# The drives : MDV1_ to MDV8_
+# The drives : MDV1_ to MDV4_
 
-`source/library/ql` : `ql_device.c` (the driver), `ql_directory.c` (a directory as a drive), `ql_mdv.c` (an MDV image as a drive), `ql_drivemenu.c` (the drive menu), `ql_config.c` (`ql.cfg`). The driver ROM also starts Toolkit II (`documents/roms.md`).
+`source/components/ql` : `ql_device.c` (the driver), `ql_directory.c` (a directory as a drive), `ql_mdv.c` (an MDV image as a drive), `ql_drivemenu.c` (the drive menu), `ql_config.c` (`ql.cfg`). The driver ROM also starts Toolkit II (`documents/roms.md`).
 
 Each drive holds a **directory** on the storage (the SD card, or `source/runtime/storage` on the PC), an **MDV image** (a name ending `.mdv`), or nothing. QDOS sees them all as microdrives : `LOAD mdv1_prog_bas`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `COPY`, `DELETE`, `FORMAT`, `OPEN_IN` / `OPEN_NEW` and the rest work on them, with either ROM. The QL's own microdrive hardware isn't emulated : the ROM's driver finds no cartridges.
 
-At start up the drives are those in `ql.cfg`. Without it, MDV1_ is the `default` directory, or `boot.mdv`, if there is one, so `mdv1_boot` runs. On the PC, `-mdv1 <name>` ... `-mdv8 <name>` choose for that run. `control.py mount`, `umount` and `drives` change them while the QL runs, and so does SuperBASIC's `MOUNT` :
+At start up the drives are those in `ql.cfg`. Without it, MDV1_ is the `default` directory, or `boot.mdv`, if there is one, so `mdv1_boot` runs. On the PC, `-mdv1 <name>` ... `-mdv4 <name>` choose for that run. `control.py mount`, `umount` and `drives` change them while the QL runs, and so does SuperBASIC's `MOUNT` :
 
 ```
 MOUNT 2,"games/qstar.mdv"     an MDV image (or a directory) on the storage in MDV2_
 MOUNT 2                       MDV2_ empty
 ```
 
-`MOUNT` is in the driver ROM. A drive outside 1-8 is "bad parameter", a name not there "not found". It doesn't change `ql.cfg`.
+`MOUNT` is in the driver ROM. A drive outside 1-4 is "bad parameter", a name not there "not found". It doesn't change `ql.cfg`.
 
 ## The drive menu
 
@@ -19,13 +19,13 @@ F12 opens the drive menu over the QL's screen. The QL stops while it is open.
 
 | Item | |
 | --- | --- |
-| MDV1_ ... MDV8_ | What is in each drive. ENTER chooses one, DELETE empties it. |
-| ROM | Minerva or JS. Changing it resets the QL. (With `-rom`, it can't be changed.) |
+| MDV1_ ... MDV4_ | What is in each drive. ENTER chooses one, DELETE empties it. |
+| ROM | Minerva or JS. If it is changed, the QL is reset with the new one when the menu closes. (With `-rom`, it can't be changed.) |
 | Speed | 7.5MHz (the QL's own), 10, 16, 20MHz or unlimited (flat out). |
 | Start | What answers the F1 / F2 question at start up : Ask (the QL waits for a key), 1 (F1, monitor) or 2 (F2, TV). |
 | Reset | Reset the QL : it runs `mdv1_boot` if there is one. R does it too. |
 
-ESC or F12 closes it. Choosing a drive lists the directories and `.mdv` images on the storage, from where that drive is. `(this directory)` puts the directory shown in the drive, `(empty)` empties it, ENTER on a directory goes into it, ESC goes back.
+Up and down move, and left and right change the ROM, the speed and the start. ESC or F12 closes it. Choosing a drive lists the directories and `.mdv` images on the storage, from where that drive is. `(this directory)` puts the directory shown in the drive, `(empty)` empties it, ENTER on a directory goes into it, ESC goes back.
 
 F7 and F8 open that list for MDV1_ and MDV2_ alone. ESC closes it.
 
@@ -43,11 +43,11 @@ mdv1 default            what is in each drive (a drive not named is empty)
 mdv2 games/arcade.mdv
 ```
 
-The command line's `-js`, `-minerva`, `-speed`, `-fast`, `-monitor`, `-tv` and `-mdv1` ... `-mdv8` change these for that run only. They are written to `ql.cfg` only if the drive menu then changes something.
+The command line's `-js`, `-minerva`, `-speed`, `-fast`, `-monitor`, `-tv` and `-mdv1` ... `-mdv4` change these for that run only. They are written to `ql.cfg` only if the drive menu then changes something.
 
 ## The driver ROM
 
-`source/rom/driver.asm`, assembled by Alfred Arnold's AS (`asl`, `p2bin`) and made into a C array by `bin2c.py` when the `ql` app is built. It is put in the cartridge port ($C000) : QDOS prints its name ("Emulator drives MDV1_-MDV8_") at start up and calls its initialisation, which links a directory device driver called MDV ahead of the ROM's own. So `mdv1_` names ours.
+`source/rom/driver.asm`, assembled by Alfred Arnold's AS (`asl`, `p2bin`) and made into a C array by `bin2c.py` when the `ql` app is built. It is put in the cartridge port ($C000) : QDOS prints its name ("Emulator drives MDV1_-MDV4_") at start up and calls its initialisation, which links a directory device driver called MDV ahead of the ROM's own. So `mdv1_` names ours.
 
 Each of the driver's entries (open, I/O, close, format) writes a byte to $1C000. That calls `QLDeviceTrap()`, which does the work in C with the 68008's registers and puts QDOS's error code in D0. The ROM sets the flags from D0 and returns. Close then unlinks the channel from the file system's list (UT.UNLNK) and gives its memory back (MM.RECHP), as the QL Technical Guide says a directory driver must.
 

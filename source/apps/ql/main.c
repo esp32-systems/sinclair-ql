@@ -21,7 +21,7 @@
 //          -fast               Run flat out (-speed unlimited)
 //          -monitor            Answer the start up question with F1 (monitor)
 //          -tv                 Answer it with F2 (TV). Without either, it waits for a key.
-//          -mdv1 <name> ...    What is in MDV1_ (to -mdv8) : a directory on the storage, or
+//          -mdv1 <name> ...    What is in MDV1_ (to -mdv4) : a directory on the storage, or
 //                              an MDV image (.mdv).
 //
 
@@ -44,7 +44,7 @@ static const char *romFile = NULL;
 static int romOption = -1;                                                          // -minerva 0, -js 1
 static int speedOption = -1;                                                        // -speed, -fast
 static int startKey = -2;                                                           // F1 or F2 for the start up question
-static const char *mounts[QL_DRIVES];                                               // -mdv1 ... -mdv8
+static const char *mounts[QL_DRIVES];                                               // -mdv1 ... -mdv4
 
 /**
  * @brief      Read the command line (the runtime's ; the board has none).
@@ -62,7 +62,7 @@ static void _Options(void) {
         if (strcmp(option,"-monitor") == 0) startKey = QL_KEY_F1;
         if (strcmp(option,"-tv") == 0) startKey = QL_KEY_F2;
         if (value != NULL && strcmp(option,"-rom") == 0) romFile = value;
-        if (value != NULL && strncmp(option,"-mdv",4) == 0 && option[4] >= '1' && option[4] <= '8' && option[5] == '\0') {
+        if (value != NULL && strncmp(option,"-mdv",4) == 0 && option[4] >= '1' && option[4] < '1' + QL_DRIVES && option[5] == '\0') {
             mounts[option[4] - '1'] = value;
         }
     }
