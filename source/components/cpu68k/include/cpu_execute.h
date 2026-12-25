@@ -139,17 +139,11 @@ static void _CPUException(int vector,uint32_t pc) {
 //      used before the access that failed : both depend on where in the instruction it was,
 //      which the generated handlers give (see scripts/generate.py).
 //
-//      Not decided : for a data access the PC pushed is 2 more than SingleStepTests has
-//      (+0 for (An), +2 for (d16,An)). Motorola says 2 to 10 bytes past the instruction.
-//      The Gold Card's ROM, patching Minerva, reads a word at an odd address ; Minerva
-//      returns from the address error, and with the tests' PC that is the same
-//      instruction, for ever (documents/goldcard.md). Those tests now fail.
-//
 static void _CPUAddressError(uint32_t address,bool read,bool instruction,uint32_t pc,int before) {
     uint32_t status = (read ? 0x10 : 0) | (instruction ? 0x08 : 0) |
                       (cpu68k.s ? 4 : 0) | (instruction ? 2 : 1);
     uint32_t sr = _CPUEnterSupervisor();
-    _CPUPush32(pc + (instruction ? 0 : 2));                                         // (See below.)
+    _CPUPush32(pc);
     _CPUPush16(sr);
     _CPUPush16(cpu68k.ir);
     _CPUPush32(address);

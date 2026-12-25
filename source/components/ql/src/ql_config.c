@@ -14,7 +14,6 @@
 //          rom minerva             minerva or js
 //          speed 7.5               7.5, 10, 16, 20 (MHz) or unlimited (flat out)
 //          memory 896              K of RAM : 128, 384, 640 or 896
-//          machine ql              ql or goldcard
 //          start ask               ask, monitor (F1) or tv (F2)
 //          mdv1 default            What is in each drive : a directory or an MDV image
 //          mdv2 games.mdv          (a drive not named is empty)
@@ -50,7 +49,6 @@ static void _Line(char *line) {
     while (n > 0 && isspace((unsigned char)value[n-1])) value[--n] = '\0';
     if (strcasecmp(line,"rom") == 0) qlConfig.js = strcasecmp(value,"js") == 0;
     if (strcasecmp(line,"speed") == 0 && QLSpeedFromName(value) >= 0) qlConfig.speed = QLSpeedFromName(value);
-    if (strcasecmp(line,"machine") == 0) qlConfig.machine = strcasecmp(value,"goldcard") == 0 ? QL_MACHINE_GOLD : QL_MACHINE_QL;
     if (strcasecmp(line,"memory") == 0 && QLMemoryIsSize(atoi(value))) qlConfig.memory = atoi(value);
     if (strcasecmp(line,"start") == 0) {
         for (int i = 0;i < 3;i++) if (strcasecmp(value,startNames[i]) == 0) qlConfig.start = i;
@@ -96,8 +94,7 @@ bool QLConfigLoad(void) {
 bool QLConfigSave(void) {
     if (!STGIsAvailable()) return false;
     static char text[CONFIG_MAX + 256];
-    int n = snprintf(text,sizeof(text),"machine %s\nrom %s\nspeed %s\nmemory %d\nstart %s\n",
-                     qlConfig.machine == QL_MACHINE_GOLD ? "goldcard" : "ql",qlConfig.js ? "js" : "minerva",
+    int n = snprintf(text,sizeof(text),"rom %s\nspeed %s\nmemory %d\nstart %s\n",qlConfig.js ? "js" : "minerva",
                      QLSpeedName(qlConfig.speed),qlConfig.memory,startNames[qlConfig.start]);
     for (int d = 0;d < QL_DRIVES;d++) {
         strcpy(qlConfig.drives[d],QLGetMount(d));

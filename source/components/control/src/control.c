@@ -329,7 +329,7 @@ static void _Drive(void) {
 static void _Peek(void) {
     uint32_t address,count;
     if (!_Number(1,&address) || !_Number(2,&count) || count > MAX_DATA) { _Error("arguments",0);return; }
-    for (uint32_t i = 0;i < count;i++) data[i] = QLRead((address + i) & 0xFFFFFF);
+    for (uint32_t i = 0;i < count;i++) data[i] = QLRead((address + i) & 0xFFFFF);
     _Reply("OK ");
     _AddHex(data,count);
 }
@@ -338,7 +338,7 @@ static void _Poke(void) {
     uint32_t address;
     int count = _Bytes(2,data,MAX_DATA);
     if (!_Number(1,&address) || count < 0) { _Error("arguments",0);return; }
-    for (int i = 0;i < count;i++) QLWrite((address + i) & 0xFFFFFF,data[i]);
+    for (int i = 0;i < count;i++) QLWrite((address + i) & 0xFFFFF,data[i]);
     _Reply("OK");
 }
 

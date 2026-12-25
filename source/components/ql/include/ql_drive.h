@@ -84,8 +84,7 @@ void *QLDriveImage(int drive);                                                  
 void QLDriveSetImage(int drive,void *image);
 bool QLNamesMatch(const char *a,const char *b);                                     // Ignoring case
 void QLMakeHeader(uint8_t *entry,QLFILE *f);                                        // A 64 byte header
-#define QL_TRAP_ADDRESS (0x1BF00)                                                   // The driver ROM's (driver.asm)
-void QLDeviceTrap(uint8_t entry);                                                   // A write to QL_TRAP_ADDRESS
+void QLDeviceTrap(uint8_t entry);                                                   // A write to $1C000
 void QLDeviceReset(void);                                                           // Close everything
 void QLImageFlush(int drive);                                                       // Write a changed image back
 void QLImageForget(int drive);                                                      // (ql_mdv.c)

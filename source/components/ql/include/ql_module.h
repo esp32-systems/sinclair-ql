@@ -39,11 +39,6 @@
 
 bool QLInitialise(const uint8_t *rom);                                              // The machine, reset (rom : 48K)
 void QLReset(void);
-#define QL_MACHINE_QL       (0)                                                     // The machines
-#define QL_MACHINE_GOLD     (1)                                                     // A Gold Card : 68000, 2MB
-void QLSetMachine(int machine);                                                     // From the next reset
-int QLGetMachine(void);
-void QLSetGoldCardRom(const uint8_t *rom);                                          // Its ROM, 64K (NULL : none)
 void QLSetMemory(int size);                                                         // K of RAM, from the next reset
 int QLGetMemory(void);                                                              // K of RAM now
 int QLMemoryStep(int size,int step);                                                // The size before (-1) or after (1)
@@ -83,7 +78,6 @@ typedef struct _QLConfig {                                                      
     bool js;                                                                        // The JS ROM, not Minerva
     int speed;                                                                      // QL_SPEED_...
     int memory;                                                                     // K of RAM
-    int machine;                                                                    // QL_MACHINE_...
     int start;                                                                      // QL_START_...
     bool found;                                                                     // ql.cfg was there
     char drives[QL_DRIVES][QL_PATH_MAX + 1];                                        // What is in each, "" nothing

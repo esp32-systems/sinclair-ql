@@ -9,25 +9,19 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      The QL : the 68008 has 20 address lines, so the memory map is 1MB, repeated :
+//      The 68008 has 20 address lines, so the memory map is 1MB, repeated :
 //
 //          $00000-$0BFFF   ROM, 48K
-//          $0C000-$0FFFF   The ROM cartridge port : the driver ROM
+//          $0C000-$0FFFF   The ROM cartridge port (empty : reads 0)
 //          $10000-$1FFFF   I/O (ql_io.c)
 //          $20000-$3FFFF   RAM, 128K : the screens at $20000 and $28000
 //          $40000-$FFFFF   Expansion RAM, 768K (or 512K, 256K, none : QLSetMemory())
 //
-//      The Gold Card (documents/goldcard.md) : a 68000, 24 bit addresses, 2MB of RAM. It
-//      starts with the QL's ROM at $00000 (writes go to the RAM under it), its own ROM's
-//      boot section at $0C000 and all of its ROM at $40000. Writing $1C060 maps in the RAM
-//      (the ROM's copy, now read only, at $00000, the driver ROM at $0C000), $1C064 the
-//      ROMs again. $10000-$17FFF and $1C100-$1FFFF are RAM, $1C000-$1C0FF its registers
-//      (ql_goldcard.c). Nothing is above $1FFFFF.
+//      It is 16 pages of 64K : each page is memory (a pointer for reading, and one for
+//      writing, NULL for the ROM) or the I/O. The ROM and the 128K are in the board's
+//      internal memory, the expansion in PSRAM.
 //
-//      It is 1024 pages of 16K : each page is memory (a pointer for reading, and one for
-//      writing, NULL for none) or not (the I/O, or nothing : ql_io.c). The ROM and the
-//      128K at $20000 are in the board's internal memory, the rest in PSRAM.
-//
+
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -37,16 +31,13 @@
 #endif
 
 static uint8_t *rom;                                                                // 64K : the ROM, then the cartridge
-static uint8_t *ram;                                                                // 128K, at $20000
-static uint8_t *mainMemory;                                                           // 2MB : the rest, by address
-static const uint8_t *goldRom;                                                      // The Gold Card's ROM (64K), or NULL
-static uint8_t *readPage[1024],*writePage[1024];                                    // Each 16K : memory, or NULL
+static uint8_t *ram;                                                                // 128K
+static uint8_t *expansion;                                                          // 768K
+static uint8_t *readPage[16],*writePage[16];                                        // Each 64K : memory, or NULL
 
-#define PAGE_SIZE       (0x4000)
-#define PAGE(a)         (((a) >> 14) & 1023)
-#define PAGES(a)        ((a) / PAGE_SIZE)
-#define IS_SCREEN(p)    ((uint32_t)((p) - 8) < 4)                                   // $20000-$2FFFF : both screens
-#define MEMORY_SIZE     (0x200000)
+#define PAGE(a)         (((a) >> 16) & 15)
+#define IO_PAGE         (1)
+#define SCREEN_PAGE     (2)                                                         // $20000-$2FFFF : both screens
 
 // *******************************************************************************************
 //
@@ -56,29 +47,30 @@ static uint8_t *readPage[1024],*writePage[1024];                                
 
 static inline __attribute__((always_inline)) uint8_t _Read8(uint32_t a) {
     uint8_t *p = readPage[PAGE(a)];
-    if (__builtin_expect(p != NULL,1)) return p[a & 0x3FFF];
-    return QLIORead(a);
+    if (__builtin_expect(p != NULL,1)) return p[a & 0xFFFF];
+    return QLIORead(a & 0xFFFFF);
 }
 
 static inline __attribute__((always_inline)) uint16_t _Read16(uint32_t a) {         // (Even addresses : never past the
     uint8_t *p = readPage[PAGE(a)];                                                 // end of a page.)
-    if (__builtin_expect(p != NULL,1)) { p += a & 0x3FFF;return (p[0] << 8) | p[1]; }
+    if (__builtin_expect(p != NULL,1)) { p += a & 0xFFFF;return (p[0] << 8) | p[1]; }
+    a &= 0xFFFFF;
     return (QLIORead(a) << 8) | QLIORead(a + 1);
 }
 
 static uint8_t _Peek8(uint32_t a) {                                                 // For the debugger : the I/O reads 0.
     uint8_t *p = readPage[PAGE(a)];
-    return (p != NULL) ? p[a & 0x3FFF] : 0x00;
+    return (p != NULL) ? p[a & 0xFFFF] : 0x00;
 }
 
 static inline __attribute__((always_inline)) void _Write8(uint32_t a,uint8_t d) {
     uint32_t page = PAGE(a);
     uint8_t *p = writePage[page];
     if (__builtin_expect(p != NULL,1)) {
-        p[a & 0x3FFF] = d;
-        if (IS_SCREEN(page)) ZX8301_WRITTEN(a);
-    } else {
-        QLIOWrite(a,d);
+        p[a & 0xFFFF] = d;
+        if (page == SCREEN_PAGE) ZX8301_WRITTEN(a);
+    } else if (page == IO_PAGE) {
+        QLIOWrite(a & 0xFFFFF,d);
     }
 }
 
@@ -86,9 +78,10 @@ static inline __attribute__((always_inline)) void _Write16(uint32_t a,uint16_t d
     uint32_t page = PAGE(a);
     uint8_t *p = writePage[page];
     if (__builtin_expect(p != NULL,1)) {
-        p += a & 0x3FFF;p[0] = d >> 8;p[1] = d & 0xFF;
-        if (IS_SCREEN(page)) ZX8301_WRITTEN(a);
-    } else {
+        p += a & 0xFFFF;p[0] = d >> 8;p[1] = d & 0xFF;
+        if (page == SCREEN_PAGE) ZX8301_WRITTEN(a);
+    } else if (page == IO_PAGE) {
+        a &= 0xFFFFF;
         QLIOWrite(a,d >> 8);QLIOWrite(a + 1,d & 0xFF);
     }
 }
@@ -169,73 +162,21 @@ int QLGetMemory(void) {
     return memory;
 }
 
-static int machine = QL_MACHINE_QL,nextMachine = QL_MACHINE_QL;                     // Now, and from the next reset
-
-void QLSetMachine(int m) {
-    if (m == QL_MACHINE_QL || (m == QL_MACHINE_GOLD && goldRom != NULL)) nextMachine = m;
-}
-
-int QLGetMachine(void) {
-    return machine;
-}
-
-void QLSetGoldCardRom(const uint8_t *data) {
-    goldRom = data;
-}
-
-static void _Map(uint32_t from,uint32_t to,const uint8_t *read,uint8_t *write) {   // $from-$to-1, pages
-    for (uint32_t p = PAGES(from);p < PAGES(to);p++) {
-        readPage[p] = (uint8_t *)read;writePage[p] = write;
-        if (read != NULL) read += PAGE_SIZE;
-        if (write != NULL) write += PAGE_SIZE;
-    }
-}
-
 /**
- * @brief      The QL : what is in each page of its 1MB, repeated to 16MB. With no memory
- *             there, it reads 0 and writes are lost : that is where the ROM's RAM test
- *             stops.
+ * @brief      What is in each 64K page. With no memory there, it reads 0 and writes are
+ *             lost : that is where the ROM's RAM test stops.
  */
-static void _MapQL(void) {
-    memory = nextMemory;
-    _Map(0,0x10000,rom,NULL);
-    _Map(0x10000,0x20000,NULL,NULL);
-    _Map(0x20000,0x40000,ram,ram);
-    _Map(0x40000,0x100000,NULL,NULL);
-    _Map(0x40000,0x20000 + memory * 1024,mainMemory + 0x40000,mainMemory + 0x40000);
-    for (int p = PAGES(0x100000);p < 1024;p++) {
-        readPage[p] = readPage[p & (PAGES(0x100000) - 1)];writePage[p] = writePage[p & (PAGES(0x100000) - 1)];
-    }
-}
-
-static bool cartridgeLater;                                                         // The driver ROM at the line's end
-
-/**
- * @brief      The Gold Card's map : starting (its ROMs in) or running (its RAM). The ROM
- *             maps itself out, then jumps to QDOS : the 68000 has that JMP in its prefetch
- *             already, but this CPU reads it afterwards. So its boot section stays at $C000
- *             until the end of the scanline, the driver ROM then.
- */
-void QLGoldCardMap(bool running) {
-    _Map(0,0x200000,mainMemory,mainMemory);                                         // RAM,
-    _Map(0x200000,0x1000000,NULL,NULL);                                             // nothing above it,
-    _Map(0x18000,0x20000,NULL,NULL);                                                // I/O, registers,
-    _Map(0x20000,0x40000,ram,ram);                                                  // the screens.
-    if (running) {
-        _Map(0,0xC000,mainMemory,NULL);                                             // The QL's ROM, patched,
-        _Map(0xC000,0x10000,goldRom + 0xC000,NULL);                                 // the driver ROM, soon.
-        cartridgeLater = true;
-    } else {
-        _Map(0,0xC000,rom,mainMemory);                                              // The QL's ROM,
-        _Map(0xC000,0x10000,goldRom + 0xC000,NULL);                                 // the boot section,
-        cartridgeLater = false;
-        _Map(0x40000,0x50000,goldRom,mainMemory + 0x40000);                         // all of its ROM.
-    }
-}
-
 static void _MapMemory(void) {
-    machine = nextMachine;
-    if (machine == QL_MACHINE_GOLD) QLGoldCardMap(false); else _MapQL();
+    memory = nextMemory;
+    int end = 2 + memory / 64;                                                      // The page after the RAM
+    for (int p = 0;p < 16;p++) {
+        uint8_t *m = NULL;
+        if (p == 0) m = rom;
+        if (p == 2 || p == 3) m = ram + (p - 2) * 0x10000;
+        if (p >= 4 && p < end) m = expansion + (p - 4) * 0x10000;
+        readPage[p] = m;
+        writePage[p] = (p == 0) ? NULL : m;
+    }
 }
 
 /**
@@ -248,12 +189,11 @@ static void _MapMemory(void) {
 bool QLInitialise(const uint8_t *romImage) {
     rom = _Allocate(0x10000,true);
     ram = _Allocate(QL_RAM_SIZE,true);
-    mainMemory = _Allocate(MEMORY_SIZE,false);
-    if (rom == NULL || ram == NULL || mainMemory == NULL) return false;
+    expansion = _Allocate(QL_EXPANSION_SIZE,false);
+    if (rom == NULL || ram == NULL || expansion == NULL) return false;
     memset(rom,0,0x10000);
     memset(ram,0,QL_RAM_SIZE);
     memcpy(rom,romImage,QL_ROM_SIZE);
-    QLGoldCardInitialise(mainMemory);
     ZX8301Initialise(ram);
     ZX8302Initialise(_Interrupt,IPCLink,QLSerialSend,QLSerialBaud);
     IPCSoundInitialise();                                                           // The beeper is the sound.
@@ -291,12 +231,10 @@ void QLSetCartridge(const uint8_t *data,uint32_t size) {
 void QLReset(void) {
     _MapMemory();
     memset(ram,0,QL_RAM_SIZE);
-    memset(mainMemory,0,MEMORY_SIZE);
+    memset(expansion,0,QL_EXPANSION_SIZE);
     ZX8301Reset();
     ZX8302Reset();
-    QLGoldCardReset();
     IPCReset();
-    if (machine == QL_MACHINE_GOLD) IPCRestartStartKey();                          // Its first start has no driver ROM.
     QLDeviceReset();
     QLKeyboardReset();
     QLTypeReset();
@@ -344,10 +282,6 @@ bool QLIsStarting(void) {
     return starting;
 }
 
-void QLRestarting(void) {
-    starting = true;
-}
-
 void QLStarted(void) {
     starting = false;
 }
@@ -376,7 +310,6 @@ bool QLRunScanline(void) {
     int lineCycles = (int)((int64_t)frameCycles * (line + 1) / QL_FRAME_LINES -     // This line's share of the frame's
                            (int64_t)frameCycles * line / QL_FRAME_LINES);           // cycles.
     while (cyclesOver < lineCycles) cyclesOver += CPUExecute(lineCycles - cyclesOver);
-    if (cartridgeLater) { _Map(0xC000,0x10000,rom + 0xC000,NULL);cartridgeLater = false; }
     cyclesOver -= lineCycles;
     qlTimeVideo += t1 - t0;qlTimeCPU += COMClockMicroseconds() - t1;
     ZX8302Line();                                                                   // The serial transmitter

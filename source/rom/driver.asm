@@ -14,7 +14,7 @@
 ;       QDOS starts a ROM in the cartridge port ($C000) at start up : it prints the name,
 ;       and calls the initialisation. That links a directory device driver named MDV,
 ;       ahead of the ROM's own, so MDV1_ to MDV4_ are these. Each of its entries writes
-;       its number to $1BF00 : the emulator does the work in C, with the 68008's
+;       its number to $1C000 : the emulator does the work in C, with the 68008's
 ;       registers, and puts QDOS's error code in D0. The flags are set from D0 here.
 ;
 ;       Then it puts Toolkit II, if the emulator has one, in the resident procedure area
@@ -40,7 +40,7 @@
         supmode on
         org     $C000
 
-TRAP_ADDRESS    equ     $1BF00                      ; Writing here calls the emulator,
+TRAP_ADDRESS    equ     $1C000                      ; Writing here calls the emulator,
 TRAP_RESET      equ     0                           ; for these.
 TRAP_OPEN       equ     1
 TRAP_IO         equ     2

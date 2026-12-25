@@ -14,14 +14,8 @@
 #include "ql_module.h"
 #include "cpu_module.h"
 
-uint8_t QLIORead(uint32_t address);                                                 // Not memory (ql_io.c)
+uint8_t QLIORead(uint32_t address);                                                 // $10000-$1FFFF (ql_io.c)
 void QLIOWrite(uint32_t address,uint8_t data);
-void QLGoldCardInitialise(uint8_t *memory);                                         // ql_goldcard.c : memory the 2MB
-void QLGoldCardReset(void);
-uint8_t QLGoldCardRead(uint32_t address);                                           // $1C000-$1FFFF
-void QLGoldCardWrite(uint32_t address,uint8_t data);
-void QLGoldCardMap(bool running);                                                   // ql_machine.c : its two maps
-void QLRestarting(void);                                                            // Flat out until the next frame
 void QLStarted(void);                                                                // The ROM has taken a frame interrupt
 void QLKeyboardReset(void);                                                         // ql_keyboard.c
 void QLKeyboardUpdate(void);
