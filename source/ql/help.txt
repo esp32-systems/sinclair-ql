@@ -1,0 +1,19 @@
+  -load <name>        put it in MDV1_, and start it : a microdrive image (.mdv), or a directory
+  -mdv1 <name>        what is in MDV1_ (to -mdv4)
+  -type <text>        type it when SuperBASIC is ready : \n is ENTER
+  -minerva, -js       which ROM
+  -rom <file>         another ROM (48K, a file on the PC)
+  -memory <size>      K of RAM : 128, 384, 640 or 896
+  -cpu <MHz>          7.5 (the QL's), 10, 16 or 20
+  -monitor, -tv       answer the F1 or F2 question ; -ask leaves it to you
+  -speed <n>          run at n times the speed (1-16) ; 0, or max, is flat out
+  -frames <n>         run for n frames, then close. The date is then always the same
+  -screenshot <file>  save the display, as a PPM file on the PC, when it closes
+  -dump <file>        save the memory when it closes : the RAM, then the registers as text
+
+Print Screen (or F12) the menu, F7 and F8 what is in MDV1_ and MDV2_, Scroll Lock the debugger,
+Ctrl-F12 turbo, Ctrl-Escape restart.
+
+Its ROMs go in roms/ql on the storage : see documents/roms.md.
+
+Example : ql -load games/pengi.mdv

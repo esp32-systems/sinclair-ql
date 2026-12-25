@@ -186,6 +186,13 @@ void USBDispatchReport(uint8_t type,uint8_t device,uint8_t instance,uint16_t vid
 }
 
 /**
+ * @brief      Give the handlers a report as if a device had sent it, for tests.
+ */
+void USBPretend(USBREPORT *r) {
+    USBDispatchReport(r->type,r->device,r->instance,r->vid,r->pid,r->data,r->length);
+}
+
+/**
  * @brief      Dispatch the reports TinyUSB's task has queued.
  */
 void USBUpdate(void) {

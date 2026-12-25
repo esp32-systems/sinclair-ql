@@ -43,3 +43,12 @@ __pycache__/
 *~
 .DS_Store
 Thumbs.db
+#
+#       The PC version's SD card, with the cartridges, and where it was before.
+#
+disks/
+source/runtime/storage/
+#
+#       The ROMs may not be free to publish (documents/roms.md, sources.md).
+#
+documents/reference/

@@ -12,10 +12,10 @@
 //      The ZX8301 shows 32K of RAM, screen 0 at $20000 or screen 1 at $28000, as 256 lines
 //      of 128 bytes, in mode 4 (512 x 256, 4 colours) or mode 8 (256 x 256, 8 colours and
 //      flashing). It has one register, the display control register at $18063, which can
-//      only be written. See documents/library/zx8301.md
+//      only be written. See documents/components/zx8301.md
 //
-//      It is drawn a line at a time, doubled across and tripled down (1024 x 768), filling the display. Only
-//      lines whose RAM has been written since they were drawn are drawn again : writes to
+//      It is drawn a line at a time, doubled across, and over 720 rows : each line is 3 rows, or 2.
+//      Only lines whose RAM has been written since they were drawn are drawn again : writes to
 //      $20000-$2FFFF mark their line with ZX8301_WRITTEN().
 //
 

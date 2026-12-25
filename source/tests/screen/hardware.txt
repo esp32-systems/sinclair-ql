@@ -1,0 +1,15 @@
+# The beeper, the clock, the keyboard's matrix and the modes.
+BEEP 0,20
+PRINT BEEPING
+= 1
+CLS:BEEP
+PRINT BEEPING
+= 0
+PRINT DATE$(0)
+= 1961 Jan 01 00:00:00
+PRINT KEYROW(1)
+= 0
+MODE 8:PRINT RMODE
+MODE 4
+$ sound
+= Silent, the last : pitch 21 to 21, every 0, for 0, step 0, wrap 0, random 0, fuzzy 0

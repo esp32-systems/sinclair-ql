@@ -3,28 +3,26 @@
 //
 //      Name :      debugger.c
 //      Purpose :   68000 debugger : keys, running, stopping, stepping and breakpoints.
-//      Date :      13th December 2026
+//      Date :      25th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      As the C65 emulator's 4510 debugger (and so the Neo6502 emulator's), on the board
-//      and in the runtime. Running, the CPU runs at full speed, stopping before an
-//      instruction at the breakpoint or the step over address (cpu68k.breakAddress[]). F10
-//      is checked between calls of CPUExecute().
+//      Running, the CPU runs at full speed. The breakpoint and the step over address are in
+//      the CPU's breakAddress[] : it stops before running either. Scroll Lock is checked between
+//      calls of DBGExecute() (a line's worth, at most). Stopped, it waits here
+//      (keeping the display, USB and keys going) until it is told to step or run.
 //
-//      It is always on. F10 stops the program ; stopped, the keys are :
-//
-//          F1          Reset                   F7          Step
-//          F2          Disassembly at the PC   F8          Step over (a BSR, JSR or TRAP)
-//          F5, F10     Run                     F9          Breakpoint at the disassembly's
-//          0-9 A-F     Disassembly address                 top, or none if it is there
-//          SHIFT 0-F   Memory address          TAB (held)  The display, not the debugger
-//
-//      F1-F5 are also QL keys, so when it runs again it waits (half a second at most) for
-//      the keys to be let go : the program doesn't see them. While stopped, CPUExecute()
-//      waits here (keeping the display, USB and keys going) until it is told to step or run.
+//          Scroll Lock Stop (running), and show the debugger ; stopped, run
+//          F5, ESC     Run
+//          F7          Step one instruction
+//          F8          Step over a BSR, JSR or TRAP
+//          F9          Breakpoint at the top of the disassembly (again : none)
+//          F2          The disassembly back to the PC
+//          F1          Reset the machine
+//          0-9 A-F     The disassembly's address ; with SHIFT or CTRL, the memory's
+//          TAB         Held, shows the machine's display
 //
 
 #include "common_module.h"
@@ -35,29 +33,48 @@
 #include "cpu_debugger.h"
 #include "debugger_local.h"
 
+#define REDRAW          (100)                                                       // Milliseconds, while stopped
+#define KEY_CALLS   (64)                                                            // Running, the keys are checked every so many
+                                                                                    // calls : a few times a frame.
+
+static int callsLeft = 0;
+
 DEBUGGERSTATE dbg = {
     .running = true,
     .breakpoint = -1,
     .stepBreakpoint = -1
 };
 
+uint8_t (*dbgPeek)(uint32_t address) = NULL;
+DBGINFOFUNCTION dbgInfo = NULL;
+static void (*machineReset)(void) = NULL;
+static void (*idle)(void) = NULL;
+
 static bool startStopped = false,started = false;
 static bool stepRequest = false,resetRequest = false,runRequest = false;
+static bool runOnRelease = false;                                                   // Run when the key that asked is up.
 static uint32_t lastKeyCheck,lastDraw;
+static bool wasDown[256];
 
 /**
- * @brief      Start stopped, in the debugger, rather than running (-debug).
+ * @brief      The machine's part : reading memory, its own lines, and resetting it.
  */
+void DBGSetMachine(uint8_t (*peek)(uint32_t address),DBGINFOFUNCTION info,void (*reset)(void)) {
+    dbgPeek = peek;dbgInfo = info;machineReset = reset;
+}
+
+void DBGSetIdle(void (*function)(void)) { idle = function; }
+
 void DBGStartStopped(void) {
     startStopped = true;
 }
 
-/**
- * @return     true if the debugger's screen is on the display : the application should
- *             not draw.
- */
 bool DBGIsShowing(void) {
     return dbg.showing;
+}
+
+bool DBGIsStopped(void) {
+    return !dbg.running;
 }
 
 // *******************************************************************************************
@@ -66,72 +83,56 @@ bool DBGIsShowing(void) {
 //
 // *******************************************************************************************
 
-/**
- * @brief      Draw the screen, now, and show it (or take it off).
- */
-static void Redraw(void) {
+static void _SetBreaks(bool on) {
+    cpu68k.breakAddress[0] = on ? dbg.breakpoint : -1;
+    cpu68k.breakAddress[1] = on ? dbg.stepBreakpoint : -1;
+}
+
+static void _Redraw(void) {
     DBGDrawScreen();
     DBGPlatformShow();
     lastDraw = COMClock();
 }
 
 /**
- * @brief      Stop : no break addresses, sound off, the screen showing the PC.
+ * @brief      Stop : sound off, the screen showing the PC.
  */
-static void Stop(void) {
-    cpu68k.breakAddress[0] = cpu68k.breakAddress[1] = -1;
+static void _Stop(void) {
+    _SetBreaks(false);
     dbg.running = false;
     dbg.stepBreakpoint = -1;
     dbg.codeAddress = cpu68k.pc;
     DBGPlatformSound(false);
     dbg.showing = true;
-    Redraw();
+    for (int i = 0;i < 256;i++) wasDown[i] = KBDIsUSBKeyDown(i);                    // (Scroll Lock is.)
+    _Redraw();
+    lastDraw = COMClock() - REDRAW;                                                 // (The machine's time isn't known until
+                                                                                    // this returns, so it is drawn again then.)
 }
 
 /**
- * @brief      Run one instruction (and any interrupt taken before it), with no break
- *             addresses.
+ * @brief      One instruction (and an interrupt before it, if there is one).
  *
  * @return     Cycles
  */
-static int StepOne(void) {
-    int32_t b0 = cpu68k.breakAddress[0],b1 = cpu68k.breakAddress[1];
-    cpu68k.breakAddress[0] = cpu68k.breakAddress[1] = -1;
-    int cycles = CPUExecuteInstructions(1);
-    cpu68k.breakAddress[0] = b0;cpu68k.breakAddress[1] = b1;
-    return cycles;
+static int _StepOne(void) {
+    _SetBreaks(false);
+    return CPUExecuteInstructions(1);
 }
 
 /**
- * @brief      Wait (half a second at most) until no key is down, so the program doesn't
- *             see the debugger's keys.
- */
-static void WaitKeysUp(void) {
-    uint32_t start = COMClock();
-    while (COMAppRunning() && COMClock() - start < 500) {
-        bool any = false;
-        for (int i = 4;i < 256 && !any;i++) any = KBDIsUSBKeyDown(i);
-        if (!any) break;
-        COMUpdate();
-    }
-}
-
-/**
- * @brief      Start running (F5, F10, or stepping over a call). If the PC is on a break
- *             address, that instruction is run first.
+ * @brief      Run (F5, or stepping over). If the PC is on a breakpoint, that instruction is
+ *             run first.
  *
  * @return     Cycles run getting off it.
  */
-static int Run(void) {
+static int _Run(void) {
     int cycles = 0;
-    uint32_t pc = cpu68k.pc;
-    if ((int32_t)pc == dbg.breakpoint || (int32_t)pc == dbg.stepBreakpoint) cycles = StepOne();
-    cpu68k.breakAddress[0] = dbg.breakpoint;
-    cpu68k.breakAddress[1] = dbg.stepBreakpoint;
+    if ((int32_t)cpu68k.pc == dbg.breakpoint || (int32_t)cpu68k.pc == dbg.stepBreakpoint) cycles = _StepOne();
+    _SetBreaks(true);
     dbg.running = true;
     dbg.showing = false;
-    DBGPlatformShow();                                                              // The display back.
-    WaitKeysUp();
+    DBGPlatformShow();
     DBGPlatformSound(true);
     return cycles;
 }
@@ -145,23 +146,23 @@ static int Run(void) {
 static const uint8_t hexKeys[16] = {
     KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_A,KEY_B,KEY_C,KEY_D,KEY_E,KEY_F
 };
-static bool wasDown[256];
 
 /**
  * @brief      Check the keys (at most once a millisecond), acting on those that have gone
- *             down : the keyboard state, as USB key codes, on the board and in the runtime.
+ *             down.
  */
-static void Keys(void) {
+static void _Keys(void) {
     uint32_t now = COMClock();
     if (now == lastKeyCheck) return;
     lastKeyCheck = now;
-    bool keys[256];                                                                 // The keys down, by USB code.
+    bool keys[256];
     for (int i = 0;i < 256;i++) keys[i] = KBDIsUSBKeyDown(i);
     #define PRESSED(k)  (keys[k] && !wasDown[k])
     bool changed = false;
     if (dbg.running) {
-        if (PRESSED(KEY_F10)) Stop();                                               // F10 : stop
+        if (PRESSED(KEY_SCROLLLOCK)) _Stop();
     } else {
+        if (PRESSED(KEY_F1)) resetRequest = true;
         for (int i = 0;i < 16;i++) {                                                // Hex digits into the code address,
             if (PRESSED(hexKeys[i])) {                                              // with SHIFT or CTRL the data address.
                 bool data = KBDIsKeyDown(KBD_MODIFIER);
@@ -170,77 +171,94 @@ static void Keys(void) {
                 changed = true;
             }
         }
-        if (PRESSED(KEY_F1)) resetRequest = true;                                   // F1 : reset
-        if (PRESSED(KEY_F2)) { dbg.codeAddress = cpu68k.pc;changed = true; }        // F2 : back to the PC
-        if (PRESSED(KEY_F5) || PRESSED(KEY_F10)) runRequest = true;                 // F5, F10 : run
-        if (PRESSED(KEY_F7)) stepRequest = true;                                    // F7 : step
-        if (PRESSED(KEY_F8)) {                                                      // F8 : step over a call
+        if (PRESSED(KEY_F2)) { dbg.codeAddress = cpu68k.pc;changed = true; }
+        if (PRESSED(KEY_F5) || PRESSED(KEY_ESC) || PRESSED(KEY_SCROLLLOCK)) runOnRelease = true;
+        if (runOnRelease && !keys[KEY_F5] && !keys[KEY_ESC] && !keys[KEY_SCROLLLOCK]) {
+            runOnRelease = false;runRequest = true;                                 // Run once the key is up, so the
+        }                                                                           // program doesn't see it.
+        if (PRESSED(KEY_F7)) stepRequest = true;
+        if (PRESSED(KEY_F8)) {
             dbg.stepBreakpoint = DBGStepOverAddress(cpu68k.pc);
             if (dbg.stepBreakpoint < 0) stepRequest = true; else runRequest = true;
         }
-        if (PRESSED(KEY_F9)) {                                                      // F9 : the breakpoint here, or
+        if (PRESSED(KEY_F9)) {
             dbg.breakpoint = (dbg.breakpoint == (int32_t)dbg.codeAddress) ? -1 : (int32_t)dbg.codeAddress;
-            changed = true;                                                         // none if it was here.
+            changed = true;
         }
         bool showing = !keys[KEY_TAB];                                              // TAB held : the display.
         if (showing != dbg.showing) { dbg.showing = showing;changed = true; }
     }
     for (int i = 0;i < 256;i++) wasDown[i] = keys[i];
-    if (changed) Redraw();
+    if (changed) _Redraw();
 }
 
 // *******************************************************************************************
 //
-//                                      CPUExecute()
+//                                      DBGExecute()
 //
 // *******************************************************************************************
 
 /**
- * @brief      CPUExecute(), under the debugger.
+ * @brief      Run the CPU, under the debugger.
  *
  * @param[in]  cycles  Cycles to run
  *
- * @return     Cycles run. When stopped it waits here, so it can return having run nothing
- *             only if the application has been closed, or when it stops.
+ * @return     Cycles run : stopped, it waits here, returning 0 only if the application
+ *             is being closed.
  */
-int DBGExecute(int cycles) {
-    if (!started) {                                                                 // First time : set up, stopping if -debug.
+static int __attribute__((noinline)) _Execute(int cycles) {
+    if (!started) {
         started = true;
-        cpu68k.breakAddress[0] = cpu68k.breakAddress[1] = -1;
         DBGPlatformStart();
-        if (startStopped) Stop();
+        _SetBreaks(true);
+        if (startStopped) _Stop();
     }
-    Keys();
+    if (callsLeft < 0 || !dbg.running) { callsLeft = KEY_CALLS;_Keys(); }
     int done = 0;
     while (true) {
         if (resetRequest) {                                                         // F1
             resetRequest = false;
-            CPUReset();
+            if (machineReset != NULL) machineReset();
             dbg.codeAddress = cpu68k.pc;
-            Redraw();
+            _Redraw();
         }
         if (dbg.running) break;
-        if (runRequest) {                                                           // F5, F10, F8 on a call
+        if (runRequest) {
             runRequest = false;
-            done += Run();
+            done += _Run();
             break;
         }
-        if (stepRequest) {                                                          // F7, F8 not on a call
+        if (stepRequest) {
             stepRequest = false;
-            done += StepOne();
+            done += _StepOne();
             dbg.codeAddress = cpu68k.pc;
-            Redraw();
+            lastDraw = COMClock() - REDRAW;                                         // Drawn next time, as in _Stop().
             return done;
         }
-        if (!COMAppRunning()) return cycles;                                        // Closed : let the application end.
-        COMUpdate();                                                                // Display, USB, keys.
-        Keys();
-        if (COMClock() - lastDraw >= 100) Redraw();                                 // Keep the cycle count etc. current.
+        if (!COMAppRunning()) return done;                                          // Closed : let the application end.
+        COMUpdate();
+        if (idle != NULL) idle();
+        _Keys();
+        if (COMClock() - lastDraw >= REDRAW) _Redraw();
     }
-    done += CPUExecuteInstructions(cycles);                                         // Full speed.
-    if (cpu68k.breakHit) {                                                          // Stopped at a break address.
+    done += CPUExecuteInstructions(cycles);
+    if (cpu68k.breakHit) {
         cpu68k.breakHit = false;
-        Stop();
+        _Stop();
     }
     return done;
 }
+
+/**
+ * @brief      Run the CPU, under the debugger. Nearly always there is nothing for it to do : it is
+ *             running, and it isn't time to look at the keys (all of them, so not at each line).
+ */
+int DBGExecute(int cycles) {
+    if (--callsLeft < 0 || !dbg.running) return _Execute(cycles);
+    return CPUExecuteInstructions(cycles);
+}
+
+/**
+ * @brief      The CPU has been reset, which forgets the breakpoints.
+ */
+void DBGAfterReset(void) { _SetBreaks(dbg.running); }

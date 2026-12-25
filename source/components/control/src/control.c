@@ -3,7 +3,7 @@
 //
 //      Name :      control.c
 //      Purpose :   Control of the QL from the PC, over the serial link.
-//      Date :      11th December 2026
+//      Date :      25th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
 // *******************************************************************************************
@@ -20,8 +20,7 @@
 //
 //      HELLO                       Start : the log is turned off. OK QLCONTROL <version>
 //      BYE                         End : the log is turned on again (also after 10s silence).
-//      STATUS                      OK <paused> <typing> <ready> (each 0 or 1 : ready is
-//                                  SuperBASIC waiting for a line, F1 / F2 answered)
+//      STATUS                      OK <paused> <frames to run> <frame count> <characters left to type> <SuperBASIC ready>
 //      DIR <dir>                   OK <entries> : each <D or F>:<size>:<name>, comma separated
 //      READ <file> <offset> <n>    OK <data> : up to n bytes (n up to 4096) from offset
 //      WRITE <file> <offset> <data>   Write into an existing file (extending it at its end)
@@ -29,35 +28,44 @@
 //      DELETE <file>               Delete a file, or an empty directory
 //      RENAME <old> <new>
 //      MKDIR <dir>
-//      PAUSE, RESUME               Stop and start the QL
-//      SHOT <file>                 The display, as a PPM file (1024 x 768) on the storage
-//      TYPE <text>                 Type it (up to 1024 characters : ASCII, $0A ENTER, $81-$85
-//                                  F1-F5 ... see ql_type.c ; STATUS says when it is done)
-//      KEY <code>                  Press a key of the keyboard, by its USB code, for 60ms : the
-//                                  emulator's own (F7, F8, F10, F12) and its menus' too
+//      MOUNT <drive> [<name>]      Drive 0-3 (MDV1_-MDV4_) : a directory or microdrive image on the storage,
+//                                  or nothing
+//      DRIVE <drive>               OK <name> : what is in it (nothing : OK and no name)
 //      SCREEN                      OK <text> : the screen as text, lines ending with $0A
 //      REGS                        OK <d0>..<d7> <a0>..<a7> <pc> <sr> <usp> <ssp>
 //      SETREG <reg> <value>        D0-D7, A0-A7, PC, SR, USP, SSP (A7 is the stack in use)
-//      PEEK <address> <n>          OK <data> : up to 4096 bytes, as the CPU sees them (I/O too)
-//      POKE <address> <data>
-//      RESET                       Reset the QL (as at power on : memory cleared)
-//      MOUNT <drive> [<name>]      Drive 0-3 (MDV1_-MDV4_) : a directory or MDV image (.mdv) on
-//                                  the storage, or nothing
-//      DRIVE <drive>               OK <name> : what is in it (nothing : OK and no name)
+//      PEEK <address> <n>          OK <data> : up to 4096 bytes, as the 68008 sees them (I/O too)
+//      POKE <address> <data>       As if the 68008 did
+//      BEEP                        OK <playing> <data> : the last sound's 8 bytes
+//      TYPE [text]                 Type it, 250 characters at most (ql_type.c). OK <characters left to type>
+//      RUN <frames>                Run that many frames, then pause
+//      RESET                       Reset it, clearing the memory
+//      PAUSE, RESUME               Stop and start it
+//      KEYS <modifiers> [codes]    Hold these USB keys (hex pairs, 6 at most), until the next KEYS
+//      MENU                        OK, and if the menu is open the row chosen and its text, 40 x 20
+//      SOUND                       OK <data> : the last 10ms played, 16 bit samples, left, right
+//      LINE <y>                    OK <count><colour>... : a line of the display (720), count 3
+//                                  digits, colour 6 (red, green, blue) ; or = as the one above
+//      SPEED [n]                   Speed : 1-16 times, 0 flat out. OK <speed>
+//      STATS                       OK <us> <cycles> <us busy> <frames> <drawn> <free memory>
+//      PROFILE                     OK <counts a second> <cpu> <video> <others>, totals
+//      TASKS                       OK <name>:<core>:<us>, ... since the last TASKS (the board)
 //
 
 #include <string.h>
 #include <ctype.h>
 #include "control_module.h"
+#include "ql_module.h"
+#include "cpu_module.h"
+#include "keyboard_module.h"
+#include "sound_module.h"
 #include "storage_module.h"
 #include "display_module.h"
-#include "cpu_module.h"
-#include "ql_module.h"
-#include "keyboard_module.h"
 
 #define VERSION         (1)
+#define TYPING_SIZE     (250)                                                       // Characters waiting to be typed
 #define MAX_DATA        (4096)                                                      // Bytes a command or reply carries
-#define LINE_SIZE       (MAX_DATA * 2 + 512)
+#define LINE_SIZE       (DSP_WIDTH * 9 + 64)                                        // (A LINE, with every pixel different)
 #define TIMEOUT_MS      (10000)                                                     // Silence : the log comes back.
 #define TIME_SLICE_MS   (20)                                                        // Longest CTLUpdate() runs for
 
@@ -65,7 +73,7 @@ static char command[LINE_SIZE];                                                 
 static int commandLength = 0;
 static char reply[LINE_SIZE];                                                       // The line going out
 static uint8_t data[MAX_DATA];
-static bool connected = false,paused = false;
+static bool connected = false;
 static uint32_t lastCommand;
 
 // *******************************************************************************************
@@ -230,53 +238,24 @@ static void _Rename(void) {
 
 // *******************************************************************************************
 //
-//                                      The display
-//
-// *******************************************************************************************
-
-//
-//      The display, as a PPM file : P6, then the pixels red, green, blue (the frame buffer is
-//      blue, green, red).
-//
-static void _Shot(void) {
-    char name[FS_MAXFILENAMESIZE+1];
-    static uint8_t row[DSP_STRIDE];
-    if (!_Name(1,name)) { _Error("arguments",0);return; }
-    uint8_t *fb = DSPGetFrameBuffer();
-    if (fb == NULL) { _Error("no display",0);return; }
-    int32_t e = FSCreate(name);
-    int32_t h = (e < 0) ? e : FSOpen(name);
-    if (h < 0) { _Error("create",h);return; }
-    char header[32];
-    snprintf(header,sizeof(header),"P6\n%d %d\n255\n",DSP_WIDTH,DSP_HEIGHT);
-    e = FSWrite(h,header,strlen(header));
-    for (int y = 0;y < DSP_HEIGHT && e >= 0;y++) {
-        const uint8_t *p = fb + y * DSP_STRIDE;
-        for (int x = 0;x < DSP_WIDTH * 3;x += 3) { row[x] = p[x+2];row[x+1] = p[x+1];row[x+2] = p[x]; }
-        e = FSWrite(h,row,DSP_STRIDE);
-    }
-    FSClose(h);
-    if (e < 0) _Error("write",e); else _Reply("OK");
-}
-
-// *******************************************************************************************
-//
 //                                      QL commands
 //
 // *******************************************************************************************
 
-static void _Type(void) {
-    int count = _Bytes(1,data,MAX_DATA);
-    if (count < 0) { _Error("text",0);return; }
-    if (!QLTypeText(data,count)) { _Error("can't type that, or too much waiting",0);return; }
+static void _Mount(void) {
+    uint32_t drive;
+    char name[FS_MAXFILENAMESIZE+1] = "";
+    if (!_Number(1,&drive) || drive >= QL_DRIVES || (argumentCount > 2 && !_Name(2,name))) { _Error("arguments",0);return; }
+    if (!QLMount(drive,name)) { _Error("not a directory or MDV image",0);return; }
     _Reply("OK");
 }
 
-static void _Key(void) {
-    uint32_t code;
-    if (!_Number(1,&code) || code < 4 || code > 255) { _Error("key",0);return; }    // (0-3 : none, errors.)
-    KBDPressUSBKey(code);
-    _Reply("OK");
+static void _Drive(void) {
+    uint32_t drive;
+    if (!_Number(1,&drive) || drive >= QL_DRIVES) { _Error("drive",0);return; }
+    const char *name = QLGetMount(drive);
+    _Reply("OK ");
+    _AddHex((const uint8_t *)name,strlen(name));
 }
 
 static void _Screen(void) {
@@ -310,22 +289,6 @@ static void _SetRegister(void) {
     _Reply("OK");
 }
 
-static void _Mount(void) {
-    uint32_t drive;
-    char name[FS_MAXFILENAMESIZE+1] = "";
-    if (!_Number(1,&drive) || drive >= QL_DRIVES || (argumentCount > 2 && !_Name(2,name))) { _Error("arguments",0);return; }
-    if (!QLMount(drive,name)) { _Error("not a directory or MDV image",0);return; }
-    _Reply("OK");
-}
-
-static void _Drive(void) {
-    uint32_t drive;
-    if (!_Number(1,&drive) || drive >= QL_DRIVES) { _Error("drive",0);return; }
-    const char *name = QLGetMount(drive);
-    _Reply("OK ");
-    _AddHex((const uint8_t *)name,strlen(name));
-}
-
 static void _Peek(void) {
     uint32_t address,count;
     if (!_Number(1,&address) || !_Number(2,&count) || count > MAX_DATA) { _Error("arguments",0);return; }
@@ -342,11 +305,127 @@ static void _Poke(void) {
     _Reply("OK");
 }
 
+static void _Type(void) {
+    int count = (argumentCount > 1) ? _Bytes(1,data,TYPING_SIZE) : 0;
+    if (count < 0) { _Error("arguments",0);return; }
+    if (QLTypingLeft() + count > TYPING_SIZE) { _Error("no room",0);return; }
+    if (count > 0 && !QLTypeText(data,count)) { _Error("it can't type that",0);return; }
+    _Reply("OK");_AddText(" %X",QLTypingLeft());
+}
+
+static void _Beep(void) {
+    IPCSoundGet(data);
+    _Reply("OK");_AddText(" %d ",IPCSoundPlaying());
+    _AddHex(data,8);
+}
+
+static void _Speed(void) {
+    uint32_t n;
+    if (argumentCount > 1) {
+        if (!_Number(1,&n) || n > QL_MAX_SPEED) { _Error("arguments",0);return; }
+        QLSetSpeed(n);
+    }
+    _Reply("OK");_AddText(" %X",QLGetSpeed());
+}
+
+static void _AddHex64(int64_t v) {                                                  // " <hex>", or " -1"
+    int n = strlen(reply);
+    if (v < 0) snprintf(reply + n,LINE_SIZE - n," -1");
+    else snprintf(reply + n,LINE_SIZE - n," %llX",(unsigned long long)v);
+}
+
+static void _Statistics(void) {
+    _Reply("OK");
+    _AddHex64(COMClockMicroseconds());_AddHex64(cpu68k.totalCycles);_AddHex64(qlTimeCPU + qlTimeVideo + qlTimeOther);
+    _AddText(" %X",QLGetFrameCount());_AddText(" %X",QLGetFramesDrawn());_AddText(" %X",COMGetFreeSystemMemory());
+}
+
+static void _Profile(void) {
+    _Reply("OK");
+    _AddText(" %X",1000000);
+    _AddHex64(qlTimeCPU);_AddHex64(qlTimeVideo);_AddHex64(qlTimeOther);
+}
+
+static void _Tasks(void) {
+    static COMTASKTIME tasks[24];
+    int count = COMGetTaskTimes(tasks,24);
+    _Reply("OK ");
+    for (int i = 0;i < count;i++) {
+        for (char *p = tasks[i].name;*p != '\0';p++) if (*p == ' ' || *p == ',' || *p == ':') *p = '_';
+        int n = strlen(reply);
+        snprintf(reply + n,LINE_SIZE - n,"%s%s:%d:%X",i ? "," : "",tasks[i].name,tasks[i].core,(unsigned)tasks[i].us);
+    }
+}
+
+//
+//      A line of the display, as runs of a colour : most are the same as the one above, or have
+//      few, so a picture is quick to send.
+//
+static void _Line(void) {
+    uint32_t y;
+    if (!_Number(1,&y) || y >= DSP_HEIGHT) { _Error("line",0);return; }
+    static const uint8_t *fb = NULL;
+    if (y == 0 || fb == NULL) fb = DSPGetFrameBuffer();                             // (It waits for lines being drawn.)
+    if (fb == NULL) { _Error("no display",0);return; }
+    const uint8_t *p = fb + y * DSP_STRIDE;
+    if (y > 0 && memcmp(p,p - DSP_STRIDE,DSP_STRIDE) == 0) { _Reply("OK =");return; }
+    _Reply("OK ");
+    char *out = reply + 3;
+    for (int x = 0;x < DSP_WIDTH && out - reply < LINE_SIZE - 16;) {
+        int start = x;
+        const uint8_t *c = p + x * 3;
+        while (x < DSP_WIDTH && memcmp(p + x * 3,c,3) == 0) x++;
+        out += sprintf(out,"%03X%02X%02X%02X",x - start,c[2],c[1],c[0]);
+    }
+}
+
+static void _Sound(void) {
+    static int16_t samples[SOUND_RECENT * 2];
+    SNDGetRecent(samples);
+    _Reply("OK ");
+    _AddHex((const uint8_t *)samples,sizeof(samples));
+}
+
+static void _Keys(void) {
+    uint32_t modifiers;
+    int count = (argumentCount > 2) ? _Bytes(2,data,6) : 0;
+    if (!_Number(1,&modifiers) || count < 0) { _Error("arguments",0);return; }
+    KBDHoldKeys(modifiers,data,count);
+    _Reply("OK");
+}
+
+static const CTLMENU *menu = NULL;
+void CTLSetMenu(const CTLMENU *m) { menu = m; }
+
+static void _Menu(void) {
+    _Reply("OK");
+    if (menu == NULL || !menu->isOpen()) return;
+    _AddText(" %X ",menu->selected());
+    for (int row = 0;row < menu->rows;row++) _AddHex((const uint8_t *)menu->text(row),menu->columns);
+}
+
+static void _Run(void) {
+    uint32_t frames;
+    if (!_Number(1,&frames)) { _Error("arguments",0);return; }
+    QLRunFrames(frames);
+    QLDrawNextFrame();                                                             // (So a picture is of now.)
+    _Reply("OK");
+}
+
 // *******************************************************************************************
 //
 //                                      Commands
 //
 // *******************************************************************************************
+
+static bool waiting = false;                                                        // For the ROMs : there is no machine
+void CTLSetWaiting(bool on) { waiting = on; }
+
+static bool _IsForFiles(const char *word) {
+    static const char *words[] = { "HELLO","BYE","DIR","READ","WRITE","ZERO","CREATE","DELETE","MKDIR","RENAME","LINE" };
+    for (unsigned i = 0;i < sizeof(words) / sizeof(words[0]);i++) if (strcmp(word,words[i]) == 0) return true;
+    return false;
+}
 
 static void _Execute(void) {
     argumentCount = 0;                                                              // Split into words.
@@ -366,10 +445,10 @@ static void _Execute(void) {
         snprintf(reply,LINE_SIZE,"OK QLCONTROL %d",VERSION);
     } else if (!connected) {                                                        // Anything else first : ignored.
         return;
+    } else if (waiting && strcmp(word,"STATUS") == 0) { _Reply("OK 1 0 0");         // Paused
+    } else if (waiting && !_IsForFiles(word)) { _Error("it isn't ready",0);
     } else if (strcmp(word,"BYE") == 0) { _Reply("OK"); }
-    else if (strcmp(word,"STATUS") == 0) {
-        _Reply("OK");_AddText(" %d",paused);_AddText(" %d",QLIsTyping());_AddText(" %d",QLIsReady());
-    }
+    else if (strcmp(word,"STATUS") == 0) { _Reply("OK");_AddText(" %d",QLIsPaused());_AddText(" %X",QLFramesLeft());_AddText(" %X",QLGetFrameCount());_AddText(" %X",QLTypingLeft());_AddText(" %d",QLIsReady()); }
     else if (strcmp(word,"DIR") == 0) _Dir();
     else if (strcmp(word,"READ") == 0) _Read();
     else if (strcmp(word,"WRITE") == 0) _Write();
@@ -377,19 +456,27 @@ static void _Execute(void) {
     else if (strcmp(word,"DELETE") == 0) _NameCommand(_DeleteAny,"delete");
     else if (strcmp(word,"MKDIR") == 0) _NameCommand(FSCreateDirectory,"mkdir");
     else if (strcmp(word,"RENAME") == 0) _Rename();
-    else if (strcmp(word,"SHOT") == 0) _Shot();
-    else if (strcmp(word,"TYPE") == 0) _Type();
-    else if (strcmp(word,"KEY") == 0) _Key();
+    else if (strcmp(word,"MOUNT") == 0) _Mount();
+    else if (strcmp(word,"DRIVE") == 0) _Drive();
     else if (strcmp(word,"SCREEN") == 0) _Screen();
+    else if (strcmp(word,"LINE") == 0) _Line();
+    else if (strcmp(word,"KEYS") == 0) _Keys();
+    else if (strcmp(word,"MENU") == 0) _Menu();
+    else if (strcmp(word,"SOUND") == 0) _Sound();
     else if (strcmp(word,"REGS") == 0) _Registers();
     else if (strcmp(word,"SETREG") == 0) _SetRegister();
     else if (strcmp(word,"PEEK") == 0) _Peek();
     else if (strcmp(word,"POKE") == 0) _Poke();
+    else if (strcmp(word,"TYPE") == 0) _Type();
+    else if (strcmp(word,"BEEP") == 0) _Beep();
+    else if (strcmp(word,"RUN") == 0) _Run();
+    else if (strcmp(word,"SPEED") == 0) _Speed();
+    else if (strcmp(word,"STATS") == 0) _Statistics();
+    else if (strcmp(word,"PROFILE") == 0) _Profile();
+    else if (strcmp(word,"TASKS") == 0) _Tasks();
     else if (strcmp(word,"RESET") == 0) { QLReset();_Reply("OK"); }
-    else if (strcmp(word,"MOUNT") == 0) _Mount();
-    else if (strcmp(word,"DRIVE") == 0) _Drive();
-    else if (strcmp(word,"PAUSE") == 0) { paused = true;_Reply("OK"); }
-    else if (strcmp(word,"RESUME") == 0) { paused = false;_Reply("OK"); }
+    else if (strcmp(word,"PAUSE") == 0) { QLPause(true);QLDrawNextFrame();_Reply("OK"); }
+    else if (strcmp(word,"RESUME") == 0) { QLPause(false);_Reply("OK"); }
     else _Error("unknown command",0);
     strcat(reply,"\n");
     COMSerialWriteBlock((const uint8_t *)reply,strlen(reply));
@@ -406,8 +493,8 @@ void CTLUpdate(void) {
         if (c == '\n' || c == '\r') {
             command[commandLength] = '\0';
             if (commandLength > 0) {
-                lastCommand = COMClock();
                 _Execute();
+                lastCommand = COMClock();                                           // (Afterwards, as some take a while.)
             }
             commandLength = 0;
         } else if (commandLength < LINE_SIZE - 1) {
@@ -417,11 +504,4 @@ void CTLUpdate(void) {
     if (connected && COMClock() - lastCommand > TIMEOUT_MS) {                       // Gone quiet : the log back.
         connected = false;COMSetLogging(true);
     }
-}
-
-/**
- * @return     true if the QL is paused (PAUSE).
- */
-bool CTLIsPaused(void) {
-    return paused;
 }

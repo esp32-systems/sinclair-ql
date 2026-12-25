@@ -19,8 +19,6 @@
 #define REPEATDELAY     (500)                                                       // ms before a held key repeats,
 #define REPEATRATE      (70)                                                        // then ms between repeats.
 
-#define PRESSTIME       (60)                                                        // ms KBDPressUSBKey() holds a key for.
-
 #define MOD_SHIFT       (KEY_MOD_LSHIFT|KEY_MOD_RSHIFT)
 #define MOD_CTRL        (KEY_MOD_LCTRL|KEY_MOD_RCTRL)
 #define MOD_ALT         (KEY_MOD_LALT|KEY_MOD_RALT)
@@ -39,10 +37,9 @@ static bool usbDown[256];                                                       
 static bool keyDown[128];                                                           // Each key, by its unshifted character.
 static uint8_t modifiers;                                                           // Modifier byte of the last report.
 
-static uint8_t pressedKey;                                                          // USB code of KBDPressUSBKey()'s key, 0 if none.
-static uint32_t pressedUntil;                                                       // When it goes up.
-
 static uint8_t repeatKey;                                                           // USB code of the key repeating, 0 if none.
+static KBDKEYHANDLER keyHandler = NULL;                                             // KBDSetKeyHandler()
+
 static uint32_t repeatTime;                                                         // When it next repeats.
 
 /**
@@ -55,8 +52,8 @@ static uint32_t repeatTime;                                                     
  */
 static uint8_t _KBDCharacter(uint8_t usbCode,bool shift) {
     if (usbCode == KEY_102ND) usbCode = KEY_BACKSLASH;                              // ISO keyboards' extra key, as \ |
-    if (usbCode < KEY_A || usbCode > KEY_SLASH) return 0;
-    return (uint8_t)(shift ? shifted : unshifted)[usbCode - KEY_A];
+    const unsigned int n = (unsigned int)usbCode - KEY_A;                           // (Very large, if it is before A.)
+    return (n < sizeof(unshifted) - 1) ? (uint8_t)(shift ? shifted : unshifted)[n] : 0;
 }
 
 /**
@@ -114,6 +111,11 @@ static void _KBDProcessReport(USBREPORT *r) {
         }
     }
     if (!usbDown[repeatKey]) repeatKey = 0;                                         // Released, stop repeating.
+    for (int pass = 0;pass < 2 && keyHandler != NULL;pass++) {                      // Modifiers first, so they are right for
+        for (int code = pass ? 0 : KEY_LEFTCTRL;code < (pass ? KEY_LEFTCTRL : 256);code++) { // the others.
+            if (usbDown[code] != wasDown[code]) keyHandler(code,modifiers,usbDown[code]);
+        }
+    }
 }
 
 /**
@@ -129,14 +131,13 @@ static bool _KBDReportHandler(USBREPORT *r) {
 }
 
 /**
- * @brief      Repeat the last key pressed while it is held, and let go of KBDPressUSBKey()'s.
+ * @brief      Repeat the last key pressed while it is held.
  */
 static void _KBDUpdate(void) {
     if (repeatKey != 0 && COMClock() >= repeatTime) {
         _KBDQueueKey(repeatKey);
         repeatTime = COMClock() + REPEATRATE;
     }
-    if (pressedKey != 0 && COMClock() >= pressedUntil) pressedKey = 0;              // KBDPressUSBKey()'s : up.
 }
 
 /**
@@ -151,7 +152,7 @@ void KBDInitialise(void) {
     queueHead = queueTail = 0;
     memset(usbDown,0,sizeof(usbDown));
     memset(keyDown,0,sizeof(keyDown));
-    modifiers = repeatKey = pressedKey = 0;
+    modifiers = repeatKey = 0;
     USBInstallHandler(_KBDReportHandler);
     COMAddUpdateFunction(_KBDUpdate);
 }
@@ -200,17 +201,22 @@ bool KBDIsKeyDown(uint8_t key) {
  * @return     true if it is down.
  */
 bool KBDIsUSBKeyDown(uint8_t usbCode) {
-    return usbDown[usbCode] || (pressedKey != 0 && usbCode == pressedKey);
+    return usbDown[usbCode];
 }
 
+void KBDSetKeyHandler(KBDKEYHANDLER handler) { keyHandler = handler; }
+
 /**
- * @brief      Press a key, for PRESSTIME ms, as if on the keyboard : for the control link, so
- *             the emulator's own keys (F7, F8, F10, F12 and those in its menus) can be tested.
- *             Only KBDIsUSBKeyDown() sees it.
+ * @brief      Hold keys, as if a keyboard had said so. They stay until this is called again, or
+ *             a real keyboard's keys change.
  *
- * @param[in]  usbCode  USB key code
+ * @param[in]  modifierBits  Modifier byte of a USB report
+ * @param[in]  codes         USB codes of the other keys
+ * @param[in]  count         How many, 6 at most
  */
-void KBDPressUSBKey(uint8_t usbCode) {
-    pressedKey = usbCode;
-    pressedUntil = COMClock() + PRESSTIME;
+void KBDHoldKeys(uint8_t modifierBits,const uint8_t *codes,int count) {
+    uint8_t packet[8] = { modifierBits };
+    for (int i = 0;i < count && i < 6;i++) packet[2+i] = codes[i];
+    USBREPORT report = { .type = 'K',.data = packet,.length = 8 };
+    _KBDProcessReport(&report);
 }

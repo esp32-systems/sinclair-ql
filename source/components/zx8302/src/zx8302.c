@@ -33,6 +33,7 @@ static bool baudClock;                                                          
 static int baudLeft;                                                                // and the time left in this half
 static uint32_t clockBase;                                                          // The clock : clockBase seconds at
 static uint64_t clockAt;                                                            // clockAt microseconds.
+static uint64_t (*microseconds)(void) = COMClockMicroseconds;                       // The time
 
 /**
  * @brief      Set up the ZX8302.
@@ -101,11 +102,16 @@ void ZX8302Line(void) {
  */
 void ZX8302SetClock(uint32_t seconds) {
     clockBase = seconds;
-    clockAt = COMClockMicroseconds();
+    clockAt = microseconds();
 }
 
+/**
+ * @brief      Use something other than the time that is passing, for the clock.
+ */
+void ZX8302SetClockSource(uint64_t (*source)(void)) { microseconds = source; }
+
 uint32_t ZX8302GetClock(void) {
-    return clockBase + (uint32_t)((COMClockMicroseconds() - clockAt) / 1000000);
+    return clockBase + (uint32_t)((microseconds() - clockAt) / 1000000);
 }
 
 /**

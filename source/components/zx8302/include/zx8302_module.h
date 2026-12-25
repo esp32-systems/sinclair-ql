@@ -10,11 +10,10 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Its registers, at $18000-$18003 and $18020-$18023, are in documents/library/zx8302.md
+//      Its registers, at $18000-$18003 and $18020-$18023, are in documents/components/zx8302.md
 //
-//      Done so far : the real time clock, the interrupt register and the frame interrupt,
-//      the IPC link (to the ipc part, never busy), serial transmit. The microdrives do
-//      nothing.
+//      It has the real time clock, the interrupt register and the frame interrupt, the IPC
+//      link (to the ipc part, never busy) and serial transmit. The microdrives do nothing.
 //
 
 #pragma once
@@ -40,3 +39,4 @@ void ZX8302Line(void);                                                          
 void ZX8302Interrupt(uint8_t bits);                                                 // Raise interrupts (ZX8302_INT_...)
 void ZX8302SetClock(uint32_t seconds);                                              // The clock : seconds since the start
 uint32_t ZX8302GetClock(void);                                                      // of 1961, local time.
+void ZX8302SetClockSource(uint64_t (*source)(void));                                // Microseconds. The time passing, without this

@@ -16,7 +16,7 @@
 //      $1C000, which calls QLDeviceTrap() : the work is done here, in C, with the 68008's
 //      registers, and the error code put in D0. The ROM sets the flags from D0 and returns.
 //
-//      The ROM is source/rom/driver.asm. Its entries, as the QL Technical Guide's
+//      The ROM is source/components/ql/rom/driver.asm. Its entries, as the QL Technical Guide's
 //      directory device drivers :
 //
 //          Open        A0 the channel block, A1 the physical definition block (the drive
@@ -453,6 +453,8 @@ static int32_t _MountKeyword(void) {
 void QLSetToolkit(const uint8_t *data,uint32_t size) {
     toolkit = data;toolkitSize = (data != NULL) ? size : 0;
 }
+
+bool QLHasToolkit(void) { return toolkit != NULL; }
 
 /**
  * @return     true if a file is open on the drive.

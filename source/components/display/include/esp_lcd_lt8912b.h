@@ -191,54 +191,43 @@ bool esp_lcd_panel_lt8912b_is_ready(esp_lcd_panel_t *panel);
 /**
  * @brief Video timing configuration structure (1024x768 60Hz)
  *
- * The DPI clock is its source divided by a whole number, so 60MHz (240MHz / 4) : with
- * totals near VESA's (1344 x 806 at 65MHz), 1240 x 806 is 60.0Hz, lines at 48.4kHz.
  */
-#define LT8912B_1024X768_HFP      24
-#define LT8912B_1024X768_HSW      96
-#define LT8912B_1024X768_HBP      96
-#define LT8912B_1024X768_HTOTAL   (1024 + LT8912B_1024X768_HFP + LT8912B_1024X768_HSW + LT8912B_1024X768_HBP)
-#define LT8912B_1024X768_VFP      3
-#define LT8912B_1024X768_VSW      6
-#define LT8912B_1024X768_VBP      29
-#define LT8912B_1024X768_VTOTAL   (768 + LT8912B_1024X768_VFP + LT8912B_1024X768_VSW + LT8912B_1024X768_VBP)
-
 #define ESP_LCD_LT8912B_VIDEO_TIMING_1024x768_60Hz() \
     {                               \
-        .hfp            = LT8912B_1024X768_HFP,      \
-        .hs             = LT8912B_1024X768_HSW,      \
-        .hbp            = LT8912B_1024X768_HBP,      \
+        .hfp            = 48,       \
+        .hs             = 32,      \
+        .hbp            = 80,      \
         .hact           = 1024,     \
-        .htotal         = LT8912B_1024X768_HTOTAL,   \
-        .vfp            = LT8912B_1024X768_VFP,      \
-        .vs             = LT8912B_1024X768_VSW,      \
-        .vbp            = LT8912B_1024X768_VBP,      \
+        .htotal         = 1184,     \
+        .vfp            = 3,        \
+        .vs             = 4,        \
+        .vbp            = 15,       \
         .vact           = 768,      \
-        .vtotal         = LT8912B_1024X768_VTOTAL,   \
+        .vtotal         = 790,      \
         .h_polarity     = 1,        \
         .v_polarity     = 0,        \
         .vic            = 0,        \
         .aspect_ratio   = LT8912B_ASPECT_RATION_4_3, \
-        .pclk_mhz       = 60,       \
+        .pclk_mhz       = 56,    \
     }
 
 #define LT8912B_1024x768_PANEL_60HZ_DPI_CONFIG() LT8912B_1024x768_PANEL_60HZ_DPI_CONFIG_WITH_FBS(1)
 #define LT8912B_1024x768_PANEL_60HZ_DPI_CONFIG_WITH_FBS(NUM_FBS) \
     {                           \
-        .dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_PLL_F240M,     \
-        .dpi_clock_freq_mhz = 60,                          \
+        .dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_DEFAULT,       \
+        .dpi_clock_freq_mhz = 56,                          \
         .virtual_channel = 0,                              \
         .in_color_format = LCD_COLOR_PIXEL_FORMAT_RGB888,     \
         .num_fbs = NUM_FBS,                                      \
         .video_timing = {                                  \
             .h_size = 1024,                       \
             .v_size = 768,                       \
-            .hsync_back_porch = LT8912B_1024X768_HBP,      \
-            .hsync_pulse_width = LT8912B_1024X768_HSW,     \
-            .hsync_front_porch = LT8912B_1024X768_HFP,     \
-            .vsync_back_porch = LT8912B_1024X768_VBP,      \
-            .vsync_pulse_width = LT8912B_1024X768_VSW,     \
-            .vsync_front_porch = LT8912B_1024X768_VFP,     \
+            .hsync_back_porch = 80,                        \
+            .hsync_pulse_width = 32,                      \
+            .hsync_front_porch = 48,                       \
+            .vsync_back_porch = 15,                        \
+            .vsync_pulse_width = 4,                        \
+            .vsync_front_porch = 3,                        \
         },                                                 \
         .flags.disable_lp = true,                          \
     }
@@ -285,6 +274,30 @@ bool esp_lcd_panel_lt8912b_is_ready(esp_lcd_panel_t *panel);
             .vsync_front_porch = 3,                        \
         },                                                 \
         .flags.disable_lp = true,                          \
+    }
+
+/**
+ * @brief Video timing configuration structure (1280x720 50Hz) : 80MHz / (2112 x 756) = 50.104Hz, and a PAL C128's is
+ *        50.125Hz. HDMI's own needs 74.25MHz, which this version of the chip can't make. The parts of a line are all
+ *        multiples of 32, as the DSI link counts them in its own clocks, 75 to 32 of these, and rounds what isn't whole.
+ */
+#define ESP_LCD_LT8912B_VIDEO_TIMING_1280x720_50Hz() \
+    {                               \
+        .hfp            = 576,      \
+        .hs             = 32,       \
+        .hbp            = 224,      \
+        .hact           = 1280,     \
+        .htotal         = 2112,     \
+        .vfp            = 11,       \
+        .vs             = 5,        \
+        .vbp            = 20,       \
+        .vact           = 720,      \
+        .vtotal         = 756,      \
+        .h_polarity     = 1,        \
+        .v_polarity     = 1,        \
+        .vic            = 0,        \
+        .aspect_ratio   = LT8912B_ASPECT_RATION_16_9, \
+        .pclk_mhz       = 80,       \
     }
 
 /**

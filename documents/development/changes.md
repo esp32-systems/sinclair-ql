@@ -1,0 +1,24 @@
+# Changes
+
+Newest first.
+
+## 25th December 2026 : the reference design
+
+It now follows `common/reference.md`. No program's memory or picture changed (`../validation.md`).
+
+- **The ROMs are files**, in `/roms/ql` on the SD card, and no longer built in or in the repository (`../roms.md`). It starts with whichever there is.
+- **The games and Psion's programs are out of the repository**, as they aren't ours to publish. They are still in the owner's copy, in `disks`, and in older commits.
+- **The display is 1280 x 720.**
+- **Layout** : `source/ql` is the application, and `disks/` the PC's storage. The driver ROM is in `source/components/ql/rom`, and what is made from it is in the repository, so `asl` isn't needed to build it.
+- **The shared parts** (common, display, USB, HID, keyboard, sound, storage, ROMs, network, the build and the runtime) are the X16's, with `ROMLoadOptional()` added.
+- **The 68000 and its debugger are the Atari ST's**, which came from here and has more : bus errors, and a machine's own lines in the debugger.
+- **The menu** is on Print Screen as well as F12, and looks like the others'. F7 and F8 are as they were.
+- **The debugger** is on Scroll Lock, which was F10. Ctrl-F12 is turbo, and Ctrl-Escape resets.
+- **Options** : `-speed` is now how many times. The processor's clock, which it was, is `-cpu`, and "unlimited" (and `-fast`) is `-speed 0`. `-serial` is `-uart`. `-load`, `-type`, `-frames`, `-screenshot` and `-dump` are new.
+- **The settings file** has a new form, and on the board is in `/ql`, so they need choosing again.
+- **`control.py`** : `ready` waits, so there is no `-w`. `key` presses the keys joined with + together, and `shot` makes a PNG file. New ones are `roms`, `menu`, `run`, `status`, `speed`, `sound`, `bench` and `cores`.
+- **A frame that is late** is run but not drawn.
+
+## 25th December 2026 : no Gold Card
+
+What had been started of it was taken out, as the owner asked.

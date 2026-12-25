@@ -18,8 +18,8 @@
 //      a program (source/scripts/control.py) can use it as it does the board's USB-C
 //      port. One connection at a time; the log stays on stdout, separate.
 //
-//      With -serial, the QL's SER1 is a TCP port too (127.0.0.1:6511) : on the board it is
-//      the UEXT connector's serial lines. Without it, what SER1 sends is lost, and it
+//      With -uart, the UART is a TCP port too (127.0.0.1:6511) : on the board it is
+//      the UEXT connector's serial lines. Without it, what the UART sends is lost, and it
 //      receives nothing.
 //
 // *******************************************************************************************
@@ -61,7 +61,7 @@ typedef struct _link {
 #endif
 
 static LINK control = { NOSOCKET,NOSOCKET };                                       // -control : the serial link
-static LINK uart = { NOSOCKET,NOSOCKET };                                          // -serial : SER1      
+static LINK uart = { NOSOCKET,NOSOCKET };                                          // -uart : the UART
 
 static void _NonBlocking(SOCKETHANDLE s) {
     #ifdef _WIN32
@@ -160,7 +160,7 @@ bool SERListen(int port) {
 }
 
 /**
- * @brief      Connect SER1 to a TCP port on this computer (-serial).
+ * @brief      Connect the UART to a TCP port on this computer (-uart).
  *
  * @param[in]  port  The port
  *

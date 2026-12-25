@@ -18,7 +18,7 @@
  * @brief      A word of memory, as the CPU sees it, with no I/O side effects.
  */
 static uint16_t _Peek16(uint32_t address) {
-    return (CPUPeek(address & 0xFFFFFF) << 8) | CPUPeek((address + 1) & 0xFFFFFF);
+    return (dbgPeek(address & 0xFFFFFF) << 8) | dbgPeek((address + 1) & 0xFFFFFF);
 }
 
 /**

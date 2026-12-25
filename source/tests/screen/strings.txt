@@ -1,0 +1,8 @@
+# Strings, slicing and coercion.
+a$="Sinclair QL"
+PRINT a$(1 TO 8);"/";LEN(a$);"/";a$(10 TO)
+= Sinclair/11/QL
+PRINT "Q" INSTR a$,CHR$(65);CODE("a"),"5"+"6"
+= 10 A97 11
+PRINT FILL$("ab",5)&"!"
+= ababa!

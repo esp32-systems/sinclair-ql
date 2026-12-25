@@ -14,9 +14,12 @@
 #include "ql_module.h"
 #include "cpu_module.h"
 
+extern const uint8_t qlDriverRom[];                                                 // source/rom/driver.asm (ql_driverrom.c)
+extern const uint32_t qlDriverRomSize;
+
 uint8_t QLIORead(uint32_t address);                                                 // $10000-$1FFFF (ql_io.c)
 void QLIOWrite(uint32_t address,uint8_t data);
-void QLStarted(void);                                                                // The ROM has taken a frame interrupt
+void QLStarted(void);                                                               // The ROM has taken a frame interrupt
 void QLKeyboardReset(void);                                                         // ql_keyboard.c
 void QLKeyboardUpdate(void);
 void QLSerialBaud(int baud);                                                        // ql_serial.c

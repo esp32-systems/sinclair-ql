@@ -2,7 +2,7 @@
 # *******************************************************************************************
 #
 #       Name :      CMakeLists.txt
-#       Purpose :   The library, as one ESP-IDF component ("components")
+#       Purpose :   The library, as one ESP-IDF component ("components", its directory)
 #       Date :      11th December 2026
 #       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 #
@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage cpu68k control zx8301 zx8302 ipc ql)
+set(LIBRARY_PARTS common display usb hid keyboard sound storage roms cpu68k zx8301 zx8302 ipc ql network control)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)
@@ -31,22 +31,19 @@ endforeach()
 #       host sources are built as part of the library. usb/include/tusb_config.h sets it up.
 #
 #
-#       The 68008 debugger, only in applications that ask for it : CPU_DEBUGGER = 1 in the
-#       application's Makefile, which board.make passes in the environment. (Once cpu68k has
-#       it : step 5 of the plan.)
+#       The 68000 debugger (Scroll Lock), only in applications that ask for it : CPU_DEBUGGER = 1 in the
+#       application's Makefile, which board.make passes in the environment.
 #
 set(CPU_DEBUGGER "$ENV{CPU_DEBUGGER}")
-if (EXISTS ${CMAKE_CURRENT_LIST_DIR}/cpu68k/debugger)
-    if (CPU_DEBUGGER STREQUAL "ON")
-        file(GLOB debugger_sources ${CMAKE_CURRENT_LIST_DIR}/cpu68k/debugger/*.c)
-        list(APPEND LIBRARY_SOURCES ${debugger_sources})
-    endif()
-    list(APPEND LIBRARY_INCLUDES cpu68k/debugger)
+if (CPU_DEBUGGER STREQUAL "ON")
+    file(GLOB debugger_sources ${CMAKE_CURRENT_LIST_DIR}/cpu68k/debugger/*.c)
+    list(APPEND LIBRARY_SOURCES ${debugger_sources})
 endif()
+list(APPEND LIBRARY_INCLUDES cpu68k/debugger)
 
 set(TINYUSB_VERSION 32aa284d645c0ec6645e3f3f4d79d47fbe5e1e45)
 include(${CMAKE_CURRENT_LIST_DIR}/../environment/download.cmake)
-qlpc_download(TINYUSB_DIR tinyusb https://github.com/hathach/tinyusb.git ${TINYUSB_VERSION})
+ql_download(TINYUSB_DIR tinyusb https://github.com/hathach/tinyusb.git ${TINYUSB_VERSION})
 set(TINYUSB_SRC ${TINYUSB_DIR}/src)
 list(APPEND LIBRARY_SOURCES
     ${TINYUSB_SRC}/tusb.c
@@ -64,10 +61,17 @@ idf_component_register(
     SRCS ${LIBRARY_SOURCES}
     INCLUDE_DIRS ${LIBRARY_INCLUDES}
     LDFRAGMENTS linker.lf                                                           # (See there : the CPU clock switch.)
-    REQUIRES esp_timer esp_driver_usb_serial_jtag esp_driver_i2c esp_driver_gpio esp_lcd esp_hw_support esp_mm heap usb esp_driver_i2s esp_codec_dev fatfs sdmmc esp_driver_sdmmc
+    REQUIRES pthread lwip esp_eth esp_netif esp_event esp_http_client mbedtls esp_timer esp_driver_usb_serial_jtag esp_driver_i2c esp_driver_gpio esp_lcd esp_hw_support esp_mm heap usb esp_driver_i2s esp_codec_dev fatfs sdmmc esp_driver_sdmmc
 )
 
 target_compile_definitions(${COMPONENT_LIB} PUBLIC DEBUG)
+#
+#       ESP-IDF turns jump tables off, as they are in flash, and code that runs while the flash
+#       can't be read mustn't need them. Without one, choosing each of 68000 instructions is a
+#       chain of compares. The machine doesn't run then, and its table is in internal RAM (linker.lf).
+#
+set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/ql/src/ql_machine.c PROPERTIES
+    COMPILE_OPTIONS "-fjump-tables;-ftree-switch-conversion")
 if (CPU_DEBUGGER STREQUAL "ON")
     target_compile_definitions(${COMPONENT_LIB} PUBLIC CPU_DEBUGGER)
 endif()

@@ -44,7 +44,8 @@ typedef struct _DebuggerCell {
 extern DBGCELL dbgGrid[GRID_HEIGHT][GRID_WIDTH];
 extern uint8_t dbgRowShift[GRID_HEIGHT];                                            // Each row moved right, in font pixels.
 extern const uint16_t dbgColours[5];                                                // 0xRGB, 4 bits each.
-extern uint8_t debuggerFont[];                                                      // 5 x 7, $20-$7F
+extern uint8_t (*dbgPeek)(uint32_t address);                                        // The machine's (DBGSetMachine())
+extern DBGINFOFUNCTION dbgInfo;
 
 void DBGDrawScreen(void);                                                           // Fill the grid.
 

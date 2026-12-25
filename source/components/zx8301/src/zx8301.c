@@ -13,11 +13,9 @@
 #include "zx8301_module.h"
 #include "display_module.h"
 
-#define OUT_WIDTH       (512 * 2)                                                   // Pixels doubled across, tripled
-#define OUT_LINES       (3)                                                         // down (the QL's 4:3 shape), filling
-#define OUT_HEIGHT      (ZX8301_LINES * OUT_LINES)                                  // the display.
-#define OUT_X           ((DSP_WIDTH - OUT_WIDTH) / 2)
-#define OUT_Y           ((DSP_HEIGHT - OUT_HEIGHT) / 2)
+#define OUT_WIDTH       (512 * 2)                                                   // Pixels doubled across, and
+#define ROW_OF(line)    ((line) * 45 / 16)                                          // 256 lines in the display's 720 rows :
+#define OUT_X           ((DSP_WIDTH - OUT_WIDTH) / 2)                               // 3 each, but 2 for 3 of each 16.
 #define FLASH_FRAMES    (25)                                                        // Flashing changes every half second.
 
 uint8_t zx8301Written[2 * ZX8301_LINES];
@@ -152,7 +150,7 @@ void ZX8301DrawLine(int line) {
     } else {
         _Mode4(screens + index * ZX8301_LINE_BYTES,out);
     }
-    DSPRowOutput(row,OUT_X * DSP_BYTES_PER_PIXEL,OUT_WIDTH * DSP_BYTES_PER_PIXEL,OUT_Y + line * OUT_LINES,OUT_LINES);
+    DSPRowOutput(row,OUT_X * DSP_BYTES_PER_PIXEL,OUT_WIDTH * DSP_BYTES_PER_PIXEL,ROW_OF(line),ROW_OF(line + 1) - ROW_OF(line));
 }
 
 /**

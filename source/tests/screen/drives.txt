@@ -1,0 +1,32 @@
+# A directory as a drive, and a microdrive image : saved, listed, loaded, copied, deleted. Then on the PC's side.
+NEW
+10 PRINT "from the drive"
+SAVE mdv1_prog_bas
+NEW
+LRUN mdv1_prog_bas
+= from the drive
+! mdv new cart.mdv blank
+! mount 2 cart.mdv
+$ drives
+= MDV1_ : default
+= MDV2_ : cart.mdv
+CLS:COPY mdv1_prog_bas TO mdv2_other
+DIR mdv2_
+= blank
+= other
+CLS:OPEN_NEW #5,mdv2_text:PRINT #5,"a line":CLOSE #5
+OPEN_IN #5,mdv2_text:INPUT #5,b$:CLOSE #5:PRINT "<";b$;">"
+= <a line>
+$ mdv ls cart.mdv
+= 7 text
+DELETE mdv2_other
+CLS:DIR mdv2_
+= blank
+= 252/255 sectors
+= text
+CLS:FORMAT mdv3_none
+MOUNT 3,"new.mdv":FORMAT mdv3_fresh
+DIR mdv3_
+= fresh
+$ ls default
+= 26 prog_bas

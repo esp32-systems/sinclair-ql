@@ -64,10 +64,10 @@ static uint8_t keys[KEYS_MAX][2];                                               
 static int keyCount,keyStart;
 static struct { bool open;uint8_t data[SERIAL_MAX];int count,start; } serial[2];    // SER1, SER2 : received
 static int startKey = -1;
-static int polls;
+static int polls;                                                                   // Status commands since it started
 static int startPolls = START_POLLS;
 static bool started;                                                                // The driver ROM has started
-static uint32_t keysRead;                                                           // Keys the QL has read since the reset                                                                   // Status commands since the reset
+static uint32_t keysRead;                                                           // Keys the QL has read since the reset
 
 /**
  * @brief      Reset : waiting for a command, no keys waiting.

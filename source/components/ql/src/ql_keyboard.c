@@ -72,6 +72,7 @@ static const uint8_t keypadJoystick[][2] = {                                    
     { KEY_KP0,1 << FIRE },{ KEY_KP5,1 << FIRE }
 };
 
+static bool waiting = false;                                                        // For every key to be up
 static bool wasDown[KEYS];
 static bool joystickWasDown[64];                                                    // The joysticks' keys
 
@@ -99,12 +100,28 @@ void QLKeyboardReset(void) {
 }
 
 /**
+ * @brief      See no keys until they are all up, so the QL doesn't get one that closed the menu.
+ */
+void QLKeyboardWait(void) { waiting = true; }
+
+/**
+ * @return     true if any of the keys the QL sees is down.
+ */
+static bool _AnyDown(void) {
+    for (unsigned i = 0;i < KEYS;i++) if (KBDIsUSBKeyDown(keyMap[i][0])) return true;
+    for (unsigned i = 0;i < sizeof(keypadJoystick) / sizeof(keypadJoystick[0]);i++) if (KBDIsUSBKeyDown(keypadJoystick[i][0])) return true;
+    return false;
+}
+
+/**
  * @brief      Each frame : the matrix, and the keys that have gone down, to the IPC.
  */
 void QLKeyboardUpdate(void) {
     uint8_t rows[8] = { 0 };
     uint8_t modifiers = 0;
     bool held = false;
+    if (waiting && _AnyDown()) { IPCSetKeyboard(rows,false);return; }
+    waiting = false;
     for (unsigned i = 0;i < KEYS;i++) {                                             // The matrix, and the modifiers.
         if (!KBDIsUSBKeyDown(keyMap[i][0])) continue;
         uint8_t code = keyMap[i][1] & 0x3F;

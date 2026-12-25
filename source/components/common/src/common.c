@@ -12,6 +12,9 @@
 #include <stdarg.h>
 #include "common_module.h"
 #include "common_module_local.h"
+#include "driver/gptimer.h"
+#include "riscv/csr.h"
+#include "esp_ipc.h"
 #include "esp_timer.h"
 #include "esp_heap_caps.h"
 #include "driver/usb_serial_jtag.h"
@@ -19,9 +22,13 @@
 #include "esp_log.h"
 #include "driver/i2c_master.h"
 #include "driver/uart.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include <string.h>
 
 static COMUPDATEFUNCTION updateFunctions[MAX_UPDATE_FUNCS];                         // Update functions
 static uint32_t updateFunctionCount = 0;
+#define MAX_TASKS   (24)                                                            // For COMGetTaskTimes()
 static i2c_master_bus_handle_t i2cBus = NULL;                                       // Created when first wanted.
 
 /**
@@ -275,6 +282,35 @@ uint32_t COMGetFreeSystemMemory(void) {
 }
 
 /**
+ * @brief      What each task has run for since the last call, by FreeRTOS's count. That is
+ *             added to when a task gives way to another, so it is wrong for the main task,
+ *             which hardly does. The idle tasks, IDLE0 and IDLE1, are included.
+ *
+ * @param      times  Filled in
+ * @param[in]  max    How many there is room for
+ *
+ * @return     How many there are.
+ */
+int COMGetTaskTimes(COMTASKTIME *times,int max) {
+    static TaskStatus_t tasks[MAX_TASKS];
+    static struct { UBaseType_t number;uint32_t count; } last[MAX_TASKS],now[MAX_TASKS];
+    int count = uxTaskGetSystemState(tasks,MAX_TASKS,NULL);                         // (0 if there are more than that.)
+    memset(now,0,sizeof(now));
+    for (int i = 0;i < count;i++) {
+        uint32_t before = 0;
+        for (int j = 0;j < MAX_TASKS;j++) if (last[j].number == tasks[i].xTaskNumber) before = last[j].count;
+        now[i].number = tasks[i].xTaskNumber;now[i].count = tasks[i].ulRunTimeCounter;
+        if (i < max) {
+            snprintf(times[i].name,sizeof(times[i].name),"%s",tasks[i].pcTaskName);
+            times[i].core = (tasks[i].xCoreID == 0 || tasks[i].xCoreID == 1) ? tasks[i].xCoreID : -1;
+            times[i].us = now[i].count - before;
+        }
+    }
+    memcpy(last,now,sizeof(last));
+    return (count < max) ? count : max;
+}
+
+/**
  * @brief      Get Platform Name
  *
  * @return     Platform Name
@@ -312,3 +348,43 @@ void *COMGetI2CBus(void) {
     }
     return i2cBus;
 }
+
+//
+//      Where the time goes : a timer's interrupt keeps the address that was being run, on one of the
+//      cores. control.py's profile finds the functions.
+//
+#define MOST_SAMPLES    (8192)
+
+static uint32_t *samples = NULL;
+static volatile int sampleCount = 0;
+
+static bool IRAM_ATTR _Sample(gptimer_handle_t timer,const gptimer_alarm_event_data_t *event,void *arg) {
+    if (sampleCount < MOST_SAMPLES) samples[sampleCount++] = RV_READ_CSR(mepc);
+    return false;
+}
+
+static void _StartSampling(void *arg) {                                             // (On the core to be watched)
+    static gptimer_handle_t timers[2] = { NULL,NULL };
+    const int us = (intptr_t)arg;
+    const int core = xPortGetCoreID();
+    if (timers[1 - core] != NULL) gptimer_set_alarm_action(timers[1 - core],NULL);
+    if (timers[core] == NULL) {
+        gptimer_config_t config = { .clk_src = GPTIMER_CLK_SRC_DEFAULT,.direction = GPTIMER_COUNT_UP,.resolution_hz = 1000000 };
+        gptimer_event_callbacks_t callbacks = { .on_alarm = _Sample };
+        if (gptimer_new_timer(&config,&timers[core]) != ESP_OK ||
+            gptimer_register_event_callbacks(timers[core],&callbacks,NULL) != ESP_OK ||
+            gptimer_enable(timers[core]) != ESP_OK || gptimer_start(timers[core]) != ESP_OK) return;
+    }
+    gptimer_alarm_config_t alarm = { .alarm_count = us,.reload_count = 0,.flags.auto_reload_on_alarm = true };
+    gptimer_set_raw_count(timers[core],0);
+    sampleCount = 0;
+    gptimer_set_alarm_action(timers[core],&alarm);
+}
+
+void COMStartProfile(int core,int us) {
+    if (samples == NULL) samples = heap_caps_malloc(MOST_SAMPLES * 4,MALLOC_CAP_SPIRAM);
+    if (samples != NULL) esp_ipc_call_blocking(core,_StartSampling,(void *)(intptr_t)us);
+}
+
+int COMGetProfile(const uint32_t **where) { *where = samples;return sampleCount; }
+

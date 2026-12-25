@@ -1,0 +1,6 @@
+# Machine code : moveq #0,d0 ; move.w #1234,($30000) ; rts
+a=RESPR(16)
+POKE_W a,HEX("7000"):POKE_W a+2,HEX("33FC"):POKE_W a+4,1234:POKE_L a+6,196608:POKE_W a+10,HEX("4E75")
+CALL a
+PRINT PEEK_W(196608)
+= 1234

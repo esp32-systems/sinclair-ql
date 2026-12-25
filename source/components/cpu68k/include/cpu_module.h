@@ -75,7 +75,10 @@ int CPUDisassemble(uint32_t address,uint16_t (*read16)(uint32_t),char *buffer); 
 
 //
 //      These two are in cpu_execute.h, which one C file of the application includes after
-//      defining how memory is read and written. See documents/library/cpu68k.md
+//      defining how memory is read and written. See documents/components/cpu68k.md
 //
 void CPUReset(void);                                                                // Reset : SSP and PC from $000000.
 int CPUExecute(int cycles);                                                         // Run for at least that many cycles, returns cycles run.
+void CPUBusError(uint32_t address,bool read) __attribute__((noreturn));             // Only from the memory's macros
+int CPUCyclesNow(void);                                                             // Since CPUExecute() began, to this instruction
+uint32_t CPUOpcodeAddress(void);                                                    // This instruction's

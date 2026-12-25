@@ -94,6 +94,11 @@ bool QLTypeText(const uint8_t *text,int count) {
 }
 
 /**
+ * @return     How many characters the QL hasn't read yet.
+ */
+int QLTypingLeft(void) { return typeCount + IPCKeysWaiting(); }
+
+/**
  * @return     true while text is being typed (until the QL has read the last key).
  */
 bool QLIsTyping(void) {

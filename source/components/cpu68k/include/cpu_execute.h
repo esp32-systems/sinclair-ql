@@ -29,6 +29,16 @@
 //
 //      CPU_RESET_DEVICES() is called by the RESET instruction.
 //
+//      CPU_ACKNOWLEDGE(level) is an interrupt being taken : it gives the vector. It defaults
+//      to the autovector, 24 + level. CPU_INTERRUPT_CYCLES is how long that takes, usually 44.
+//
+//      CPU_BUS_CYCLES, if defined, is a power of 2 which every instruction's cycles are rounded
+//      up to, for a machine whose memory can only be used at those times (4, on an Atari ST).
+//
+//      The macros may call CPUBusError(address,read), which doesn't return : the instruction
+//      is abandoned. CPUCyclesNow() is how far CPUExecute() had got when this instruction
+//      began, and CPUOpcodeAddress() where the instruction is.
+//
 //      With CPU_DEBUGGER defined, CPUExecute() goes through the debugger (debugger/
 //      cpu_debugger.h) : the run loop is CPUExecuteInstructions(), which stops before an
 //      instruction at a break address. CPU_PEEK8(address) reads memory for the debugger's
@@ -73,6 +83,15 @@
 #ifndef CPU_PEEK8
 #define CPU_PEEK8(a)        CPU_READ8(a)
 #endif
+#ifndef CPU_ACKNOWLEDGE
+#define CPU_ACKNOWLEDGE(l)  (24 + (l))
+#endif
+#ifndef CPU_INTERRUPT_CYCLES
+#define CPU_INTERRUPT_CYCLES (44)
+#endif
+#ifndef CPU_BUS_CYCLES
+#define CPU_BUS_CYCLES      (1)
+#endif
 #ifndef CPU_RESET_DEVICES
 #define CPU_RESET_DEVICES() {}
 #endif
@@ -81,6 +100,8 @@
 
 static int _cpuCycles;                                                              // Cycles run in this CPUExecute()
 static jmp_buf _cpuAbort;                                                           // An address error ends the instruction.
+static uint32_t _cpuOpcodeAt;                                                       // Where the instruction is
+static bool inGroup0 = false;                                                       // Stacking a bus or address error
 static bool _cpuNoTrace;                                                            // Not traced : illegal, privileged.
 
 #define CYC(n)              _cpuCycles += (n)
@@ -139,24 +160,48 @@ static void _CPUException(int vector,uint32_t pc) {
 //      used before the access that failed : both depend on where in the instruction it was,
 //      which the generated handlers give (see scripts/generate.py).
 //
-static void _CPUAddressError(uint32_t address,bool read,bool instruction,uint32_t pc,int before) {
+static void __attribute__((noreturn)) _CPUGroup0(int vector,uint32_t address,bool read,bool instruction,uint32_t pc,int before) {
     uint32_t status = (read ? 0x10 : 0) | (instruction ? 0x08 : 0) |
                       (cpu68k.s ? 4 : 0) | (instruction ? 2 : 1);
     uint32_t sr = _CPUEnterSupervisor();
+    if ((cpu68k.r[15] & 1) || inGroup0) {                                           // Another, or nowhere to put it.
+        cpu68k.halted = true;inGroup0 = false;
+        longjmp(_cpuAbort,1);
+    }
+    inGroup0 = true;
     _CPUPush32(pc);
     _CPUPush16(sr);
     _CPUPush16(cpu68k.ir);
     _CPUPush32(address);
     _CPUPush16(status | (cpu68k.ir & 0xFFE0));
     CYC(50 + before);
-    uint32_t target = CPU_READ32(3 * 4);
+    uint32_t target = CPU_READ32(vector * 4);
+    inGroup0 = false;
     if (target & 1) {                                                               // Again : the 68000 halts.
         cpu68k.halted = true;
     } else {
         cpu68k.pc = target & _ADDRMASK;
     }
+    CYC((-_cpuCycles) & (CPU_BUS_CYCLES - 1));
     longjmp(_cpuAbort,1);
 }
+
+static void __attribute__((noreturn)) _CPUAddressError(uint32_t address,bool read,bool instruction,uint32_t pc,int before) {
+    _CPUGroup0(3,address,read,instruction,pc,before);
+}
+
+/**
+ * @brief      Nothing answered at an address, so the instruction is abandoned. It is called by the memory's macros.
+ *
+ * @param[in]  address  Where it was
+ * @param[in]  read     true if it was being read
+ */
+void __attribute__((noreturn)) CPUBusError(uint32_t address,bool read) {
+    _CPUGroup0(2,address,read,false,cpu68k.pc,0);
+}
+
+int CPUCyclesNow(void) { return _cpuCycles; }
+uint32_t CPUOpcodeAddress(void) { return _cpuOpcodeAt; }
 
 //
 //      Set the PC : an odd address is an address error, on the fetch from it, after the
@@ -337,9 +382,9 @@ static inline bool _CPUInterrupt(void) {
     if (level > cpu68k.intMask || (level == 7 && !cpu68k.nmiTaken)) {
         if (level == 7) cpu68k.nmiTaken = true;
         cpu68k.stopped = false;
-        _CPUException(24 + level,cpu68k.pc);                                        // Autovectored.
+        _CPUException(CPU_ACKNOWLEDGE(level),cpu68k.pc);
         cpu68k.intMask = level;
-        CYC(44);
+        CYC(CPU_INTERRUPT_CYCLES);
         return true;
     }
     return false;
@@ -375,6 +420,7 @@ int CPUExecute(int cycles) {
         }
         #endif
         bool trace = cpu68k.t;
+        _cpuOpcodeAt = cpu68k.pc;
         uint32_t opcode = _F16();
         cpu68k.ir = opcode;
         _cpuNoTrace = false;
@@ -384,6 +430,7 @@ int CPUExecute(int cycles) {
             _CPUException(9,cpu68k.pc);
             CYC(34);
         }
+        if (CPU_BUS_CYCLES > 1) CYC((-_cpuCycles) & (CPU_BUS_CYCLES - 1));
     }
     cpu68k.totalCycles += _cpuCycles;
     return _cpuCycles;

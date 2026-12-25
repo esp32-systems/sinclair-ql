@@ -18,3 +18,13 @@
 archive: libesp_system.a
 entries:
     clk (noflash)
+
+#
+#       The CPU's tables : the flags for each result, and the switch's jump table (which is in
+#       ql_machine.c, as that includes the CPU), are read for every instruction. In flash
+#       they would share its cache with everything else.
+#
+[mapping:ql_cpu]
+archive: libcomponents.a
+entries:
+    ql_machine (noflash_data)

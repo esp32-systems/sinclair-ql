@@ -60,6 +60,7 @@ typedef struct _Beep {
     int step,wrap,randomness,fuzziness;
 } BEEP;
 
+static uint8_t parameters[8];                                                       // The last sound's, as they came
 static BEEP asked;                                                                  // From the IPC,
 static volatile uint32_t askedNumber = 0;                                           // its sequence number
 static volatile bool stopAsked = false;
@@ -91,6 +92,7 @@ static int pitch,randomPitch;
  */
 void IPCSoundStart(const uint8_t *p) {
     BEEP b;
+    memcpy(parameters,p,8);
     b.pitch1 = p[0];b.pitch2 = p[1];
     b.interval = p[2] | (p[3] << 8);
     b.duration = p[4] | (p[5] << 8);
@@ -119,6 +121,11 @@ void IPCSoundStop(void) {
 void IPCSoundFrame(void) {
     if (playing && playingLeft != 0 && (playingLeft -= TICKS) <= 0) playing = false;
 }
+
+/**
+ * @brief      The last sound started : command 10's 8 bytes.
+ */
+void IPCSoundGet(uint8_t p[8]) { memcpy(p,parameters,8); }
 
 bool IPCSoundPlaying(void) {
     return playing;

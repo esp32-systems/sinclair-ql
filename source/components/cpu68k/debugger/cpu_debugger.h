@@ -3,22 +3,19 @@
 //
 //      Name :      cpu_debugger.h
 //      Purpose :   68000 debugger, on the board and in the runtime.
-//      Date :      13th December 2026
+//      Date :      25th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Compiled when CPU_DEBUGGER is defined (CPU_DEBUGGER = 1 in an application's
-//      Makefile). cpu_execute.h then calls its run loop CPUExecuteInstructions(), which
-//      stops before an instruction at a break address (cpu68k.breakAddress[]), and defines
-//      CPUExecute() to call DBGExecute(). Nothing is written into memory.
-//
-//      It is always on : F10 stops the program and shows the debugger. The runtime's -debug
-//      option starts it stopped. See documents/library/cpu68k.md
+//      Compiled when CPU_DEBUGGER is defined. cpu_execute.h then calls its run loop CPUExecuteInstructions(), which
+//      stops before an instruction at a break address (cpu68k.breakAddress[]), and defines CPUExecute() to call
+//      DBGExecute(). Nothing is written into memory. Scroll Lock stops it and shows the debugger's screen ; the
+//      runtime's -debug option starts it stopped.
 //
 //      The screen is drawn in the middle of the display's frame buffer, over what is there,
-//      which is put back when it goes. While it shows, the application should not draw
+//      which is put back when it goes. While it shows, the machine should not draw
 //      (DBGIsShowing()).
 //
 
@@ -27,9 +24,15 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+typedef void (*DBGINFOFUNCTION)(int item,const char **name,char *value);            // Some of the machine's own, 0-5
+
+void DBGSetMachine(uint8_t (*peek)(uint32_t address),DBGINFOFUNCTION info,void (*reset)(void));
+void DBGSetIdle(void (*function)(void));                                            // Called all the time while stopped
 void DBGStartStopped(void);                                                         // Start in the debugger (-debug)
 int DBGExecute(int cycles);                                                         // CPUExecute(), under the debugger
 bool DBGIsShowing(void);                                                            // The debugger's screen is on the display.
+bool DBGIsStopped(void);
+void DBGAfterReset(void);                                                           // Call it when the CPU has been reset.
 int DBGDisassemble(uint32_t address,char *buffer);                                  // One instruction, returns its length.
 int32_t DBGStepOverAddress(uint32_t address);                                       // After a call or TRAP there, else -1.
 

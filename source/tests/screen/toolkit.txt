@@ -1,0 +1,10 @@
+# Toolkit II is there, and works.
+TK2_EXT
+a=RESPR(100):POKE_L a,123456:PRINT PEEK_L(a)
+= 123456
+OPEN_NEW #5,mdv1_t:PRINT #5,"abc":CLOSE #5
+PRINT FLEN(\mdv1_t)
+= 4
+RENAME mdv1_t,mdv1_u
+CLS:WDIR mdv1_
+= u

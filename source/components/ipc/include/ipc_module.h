@@ -12,7 +12,7 @@
 //      The 8049 runs the keyboard, the sound and serial receive. The 68008 talks to it a
 //      bit at a time, through the ZX8302 : each bit the 68008 sends, the 8049 sends one
 //      back. Its commands are worked out here, not by running its ROM. See
-//      documents/library/ipc.md
+//      documents/components/ipc.md
 //
 //      Keys are the QL's key codes : (7 - row) * 8 + column of its 8 x 8 matrix. SHIFT, CTRL
 //      and ALT are codes 0, 1 and 2.
@@ -42,3 +42,4 @@ void IPCSoundStart(const uint8_t *parameters);                                  
 void IPCSoundStop(void);
 void IPCSoundFrame(void);                                                           // Each frame
 bool IPCSoundPlaying(void);
+void IPCSoundGet(uint8_t p[8]);                                                     // The last sound started, as it was asked for

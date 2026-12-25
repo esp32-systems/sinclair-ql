@@ -48,6 +48,19 @@ APIX uint64_t COMClockMicroseconds(void);
 APIX uint32_t COMGetFreeSystemMemory(void);
 APIX void COMWait(uint32_t ms);
 
+//
+//      What each task has run for since the last call (the board ; the runtime has none).
+//
+typedef struct {
+    char name[16];
+    int core;                                                                       // 0 or 1, -1 if it can be on either
+    uint32_t us;                                                                    // Microseconds
+} COMTASKTIME;
+
+int COMGetTaskTimes(COMTASKTIME *times,int max);
+void COMStartProfile(int core,int us);                                              // Where a core is, each so many microseconds
+int COMGetProfile(const uint32_t **where);                                          // The addresses so far (the board, 8192 at most)
+
 bool COMAppRunning(void);
 void COMAddUpdateFunction(COMUPDATEFUNCTION updateFunc);
 void COMUpdate(void);
@@ -68,6 +81,8 @@ APIX int COMUartRead(void);                                                     
 //
 #ifdef RUNTIME
 bool SYSYield(void);
+const char *SYSProgramDirectory(void);                                              // Where the program is, with a / at the end
+bool SYSIsUnattended(void);                                                         // No window, and nothing controlling it
 void SYSExit(int code);                                                             // Close the runtime, with an exit code
 #define KEEPINRAM(x) x
 #else
@@ -78,3 +93,5 @@ void *COMGetI2CBus(void);                                                       
 #endif
 #define MAINPROGRAM MainApplication
 int MAINPROGRAM(void);
+
+extern uint8_t commonFont[];                                                        // 5 x 7, $20-$7F, 5 bytes each (a column each)

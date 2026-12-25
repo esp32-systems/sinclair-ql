@@ -1,5 +1,0 @@
-# Made from documents/minerva.rom and js.rom by the Makefile.
-minerva_rom.c
-js_rom.c
-driver_rom.c
-toolkit_rom.c

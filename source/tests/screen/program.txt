@@ -1,0 +1,21 @@
+# A program with a procedure, a function and the loops ; listed, and an error.
+NEW
+10 REPeat loop
+20 n=n+1:IF n=4:EXIT loop
+30 END REPeat loop
+40 FOR i=1 TO 3
+50 show i
+60 END FOR i
+70 PRINT twice(n)
+80 STOP
+90 DEFine PROCedure show(x)
+100 PRINT "item";x
+110 END DEFine
+120 DEFine FuNction twice(x)
+130 RETurn x*2
+140 END DEFine
+n=0:RUN
+= item1
+= item2
+= item3
+= 8

@@ -1,8 +1,0 @@
-  -js              start with the JS ROM (ql.cfg, the drive menu's, says which : Minerva without it)
-  -minerva         start with the Minerva ROM
-  -rom <file>      use another ROM (48K), rather than the built in ones
-  -speed <speed>   7.5 (the QL's own), 10, 16, 20 (MHz) or unlimited
-  -fast            run flat out : -speed unlimited
-  -monitor         answer the start up question with F1 (monitor)
-  -tv              answer it with F2 (TV) ; without either, the QL waits for a key
-  -mdv1 <name>     MDV1_ (to -mdv4) : a directory on the storage, or an MDV image (.mdv)
