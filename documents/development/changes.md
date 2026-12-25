@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 25th December 2026 : version 1.0
+
+- **Version 1.0 is released.**
+
 ## 25th December 2026 : the reference design
 
 It now follows `common/reference.md`. No program's memory or picture changed (`../validation.md`).

@@ -4,10 +4,6 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ## On the board
 
-**Only when the owner says that it can be used.**
-
-- Upload this version. The shared parts are now the X16's, and the display 1280 x 720, and it has only been compiled.
-- Measure it, with `control.py bench` and `cores`. It was 5.4 times a QL before.
 - Listen to `BEEP`, which was rewritten on 16th December and only checked by its numbers.
 - Try the serial port : join UEXT's pins 3 and 4, and send.
 
