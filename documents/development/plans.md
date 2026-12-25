@@ -17,7 +17,7 @@ The owner asked for each system to be brought up to `common/reference.md`.
 
 ### Put off till later
 
-- **Should the ROMs and the games be taken out of the history ?** It would have to be pushed by force.
+- **The ROMs and the games** came out of the whole history on 25th December 2026. Nothing else is put off.
 
 ---
 

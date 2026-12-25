@@ -22,7 +22,7 @@ It follows the reference design, `/aux/systems/common/reference.md`.
 
 - **The board is shared.** Use it only when the owner says so for that time. `make compile` is always all right.
 - Build for the PC and the board, and run `tests.md`, before each commit.
-- **Don't push without asking.** It is on Codeberg.
+- **Commit at the end of each stage, and push it.** It is https://github.com/esp32-systems/sinclair-ql. GitHub builds each push, and makes the releases : `github.md`, which says what to check first.
 - Change a document in the same commit as what it describes. Take things out of `todo.md` when they are done.
 - **The 68000 is shared with the Atari ST.** A change to one should be made to the other.
 - No code is copied from other emulators.

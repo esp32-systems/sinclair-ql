@@ -18,7 +18,3 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 - `DIR` of a directory inside a drive's.
 - Try the keypad and a second gamepad by hand.
 - Play the games, which have only been started.
-
-## For the owner
-
-- **The history has the ROMs and the games in it, and is on Codeberg.** Taking them out means rewriting it, and pushing by force.
