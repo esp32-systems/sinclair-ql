@@ -246,4 +246,4 @@ Still open :
 
 - [x] Step 12, the hard drive.
 - [x] Step 15, the demonstrations.
-- [ ] 17. Version 1.1 : WIN1_, and the demonstrations
+- [x] 17. Version 1.1 : WIN1_, and the demonstrations
