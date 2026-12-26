@@ -24,3 +24,7 @@ On 26th December 2026, for version 1.1, WIN1_ was tried on the PC with both ROMs
 ## The processor
 
 It passes SingleStepTests' 680x0 suite : 821,967 tests, and 178,090 of address errors, with the right cycles. Three tests that are wrong themselves are left out. 356,843 random instructions did the same as Musashi's.
+
+## QStar, again
+
+The owner saw it run at about three times real speed, with coloured dots along the bottom, on 26th December 2026. It was then played on the PC and on the board, at real speed and flat out, for up to 22 moves. It kept to 50 frames a second, and there were no dots. Only turbo (Ctrl-F12), or the memory test just after a reset, makes the QL run faster than that.
