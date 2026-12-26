@@ -34,7 +34,7 @@ static ROMFILE romFiles[] = {                                                   
 };
 #define TOOLKIT         (2)
 
-static const char *mounts[QL_DRIVES];                                               // -mdv1 to -mdv4, and -load
+static const char *mounts[QL_DRIVES];                                               // -mdv1 to -mdv4, -win1, and -load
 static const char *typeOption = NULL,*screenshot = NULL,*dumpFile = NULL;
 #ifdef RUNTIME
 static const char *romOption = NULL;
@@ -56,7 +56,7 @@ static void _Options(void) {
         if (strcmp(option,"-tv") == 0) start = QL_START_TV;
         if (value == NULL) continue;
         if (strcmp(option,"-load") == 0) { mounts[0] = value;loading = true; }
-        if (strncmp(option,"-mdv",4) == 0 && option[4] >= '1' && option[4] < '1' + QL_DRIVES && option[5] == '\0') mounts[option[4] - '1'] = value;
+        for (int d = 0;d < QL_DRIVES;d++) if (option[0] == '-' && strcasecmp(option + 1,QLDriveName(d)) == 0) mounts[d] = value;
         if (strcmp(option,"-type") == 0) { typeOption = value;loading = true; }
         if (strcmp(option,"-speed") == 0) speedOption = (strcasecmp(value,"max") == 0) ? 0 : atoi(value);
         if (strcmp(option,"-frames") == 0) framesOption = atoi(value);
@@ -78,16 +78,17 @@ static void _Options(void) {
 
 /**
  * @brief      What is in the drives. The settings' are in already, and the command line's come after.
- *             With neither, MDV1_ is the directory "default", or "boot.mdv", if there is one.
+ *             With neither, MDV1_ is the directory "default", or "boot.mdv", if there is one, and WIN1_ the directory "win1".
  */
 static void _FillDrives(bool settings) {
     if (!settings && mounts[0] == NULL && !QLMount(0,"default")) {
         const int32_t h = STGIsAvailable() ? FSOpenMode("/boot.mdv",FSMODE_READ) : -1;
         if (h >= 0) { FSClose(h);QLMount(0,"boot.mdv"); }
     }
+    if (!settings && mounts[QL_WIN1] == NULL) QLMount(QL_WIN1,"win1");
     for (int d = 0;d < QL_DRIVES;d++) {
-        if (mounts[d] != NULL && !QLMount(d,mounts[d])) LOG("MDV%d_ : %s isn't there",d + 1,mounts[d]);
-        if (QLGetMount(d)[0] != '\0') LOG("MDV%d_ : %s",d + 1,QLGetMount(d));
+        if (mounts[d] != NULL && !QLMount(d,mounts[d])) LOG("%s_ : %s isn't there",QLDriveName(d),mounts[d]);
+        if (QLGetMount(d)[0] != '\0') LOG("%s_ : %s",QLDriveName(d),QLGetMount(d));
     }
 }
 

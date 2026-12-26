@@ -57,8 +57,10 @@ bool SETLoad(void) {
     FSClose(h);
     data[size < 0 ? 0 : size] = '\0';
     for (char *line = strtok(data,"\r\n");line != NULL;line = strtok(NULL,"\r\n")) {
-        if (strncmp(line,"mdv",3) == 0 && line[3] >= '1' && line[3] < '1' + QL_DRIVES && line[4] == ' ') {
-            if (!QLMount(line[3] - '1',line + 5)) LOG("MDV%c_ : %s isn't there",line[3],line + 5);
+        int drive = 0;
+        while (drive < QL_DRIVES && (strncasecmp(line,QLDriveName(drive),4) != 0 || line[4] != ' ')) drive++;
+        if (drive < QL_DRIVES) {
+            if (!QLMount(drive,line + 5)) LOG("%s_ : %s isn't there",QLDriveName(drive),line + 5);
             continue;
         }
         if (sscanf(line,"%15s %d",name,&value) != 2) continue;
@@ -79,7 +81,7 @@ bool SETSave(void) {
     int size = 0;
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());
     for (int d = 0;d < QL_DRIVES;d++) {
-        if (QLGetMount(d)[0] != '\0') size += snprintf(data + size,sizeof(data) - size,"mdv%d %s\n",d + 1,QLGetMount(d));
+        if (QLGetMount(d)[0] != '\0') size += snprintf(data + size,sizeof(data) - size,"%s %s\n",QLDriveName(d),QLGetMount(d));
     }
     #ifndef RUNTIME
     if (STGIsAvailable()) FSCreateDirectory("/ql");

@@ -6,8 +6,9 @@ What isn't emulated, or isn't exactly.
 
 - **The network**, and SER2, whose output is lost.
 - **Real microdrives.** The four drives are a driver in a ROM of the emulator's own, so a program that works the hardware itself (some copy protection does) finds no cartridge.
-- **`Mdv*Dump` images** can't be read. Nor can `DIR` list one directory inside a drive's.
+- **`Mdv*Dump` images** can't be read.
 - **The 8049's own program.** What it does is done by the emulator, and only as far as the ROMs use it.
+- **A hard drive's own size.** WIN1_ always says 32767 sectors, and has none of the "level 3" calls of later systems.
 - **A mouse**, SMSQ/E's screens, or sampled sound.
 
 ## The machine

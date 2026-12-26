@@ -14,6 +14,9 @@
 //      in it is part of the name too : "games_pengi" is games/pengi. A new file is made
 //      with the name as QDOS gives it, in the directory it names if there is one.
 //
+//      MDV1_ to MDV4_ list all the files, in directories or not. WIN1_ lists one directory, as
+//      hard drives do : those in it are entries of type 255. "DIR win1_games" lists games.
+//
 //      Headers : QDOS keeps a file type and data space with an executable file (EXEC). On
 //      the storage they are at the end of the file, as QL cross compilers do : "XTcc",
 //      then the data space (4 bytes, high byte first). The file's length doesn't count
@@ -24,7 +27,7 @@
 #include "ql_drive.h"
 
 #define TRAILER_SIZE    (8)                                                         // "XTcc" and the data space
-#define DEPTH_MAX       (4)                                                         // Directories in directories
+#define DEPTH_MAX       (8)                                                         // Directories in directories
 
 /**
  * @brief      Join three strings into a path on the storage (FS_MAXFILENAMESIZE at most).
@@ -189,11 +192,62 @@ static int32_t _Rename(QLFILE *f,const char *name) {
     return (e < 0) ? ERR_BN : 0;
 }
 
+static const char *_FindDirectory(int drive,const char *name,char *path,char *prefix);
+
 static int32_t _Remove(int drive,const char *name) {
     char path[FS_MAXFILENAMESIZE + 1];
     uint32_t size;
-    if (!_Find(QLDrivePath(drive),name,path,&size,0)) return ERR_NF;
+    if (!_Find(QLDrivePath(drive),name,path,&size,0)) {
+        char prefix[QL_NAME_MAX + 2];                                               // An empty directory of WIN1_'s ?
+        if (drive != QL_WIN1 || *_FindDirectory(drive,name,path,prefix) != '\0' || prefix[0] == '\0') return ERR_NF;
+        return (FSRemove(path) < 0) ? ERR_IU : 0;
+    }
     return (FSDelete(path) < 0) ? ERR_IU : 0;
+}
+
+/**
+ * @brief      Find the last directory that a QDOS name names. "games_old_x" is in games/old, or games, or the drive's.
+ *
+ * @param      path    It
+ * @param      prefix  How much of the name it was, with a "_" after each
+ *
+ * @return     What is left of the name.
+ */
+static const char *_FindDirectory(int drive,const char *name,char *path,char *prefix) {
+    strcpy(path,QLDrivePath(drive));prefix[0] = '\0';
+    char all[QL_NAME_MAX + 2];
+    const int n = strlen(name);
+    snprintf(all,sizeof(all),"%s%s",name,(n > 0 && name[n - 1] != '_') ? "_" : "");
+    int at = 0;
+    for (int depth = 0;depth < DEPTH_MAX && all[at] != '\0';depth++) {
+        int32_t h = FSOpenDirectory(path);
+        if (h < 0) break;
+        FSOBJECTINFO info;
+        int32_t e;
+        int used = 0;
+        while (used == 0 && ((e = FSReadDirectory(h,&info)) == 0 || e == FSERR_BADNAME)) {
+            if (e == 0 && info.isDirectory && info.name[0] != '.') used = _Prefix(all + at,info.name,true);
+        }
+        FSCloseDirectory(h);
+        if (used == 0 || strlen(path) + strlen(info.name) + 1 > FS_MAXFILENAMESIZE) break;
+        strcat(path,"/");strcat(path,info.name);
+        at += used;
+    }
+    memcpy(prefix,all,at);prefix[at] = '\0';
+    return name + ((at < n) ? at : n);
+}
+
+static int32_t _MakeDirectory(int drive,const char *name) {
+    char path[FS_MAXFILENAMESIZE + 1],prefix[QL_NAME_MAX + 2],leaf[QL_NAME_MAX + 1];
+    uint32_t size;
+    if (_Find(QLDrivePath(drive),name,path,&size,0)) return ERR_EX;
+    strcpy(leaf,_FindDirectory(drive,name,path,prefix));
+    int n = strlen(leaf);
+    if (n > 0 && leaf[n - 1] == '_') leaf[--n] = '\0';
+    if (n == 0) return ERR_EX;
+    if (strlen(path) + n + 1 > FS_MAXFILENAMESIZE) return ERR_BN;
+    strcat(path,"/");strcat(path,leaf);
+    return (FSCreateDirectory(path) < 0) ? ERR_BN : 0;
 }
 
 // *******************************************************************************************
@@ -209,8 +263,10 @@ typedef struct _Listing {
 
 /**
  * @brief      Add a directory's files to the listing, their names after a prefix.
+ *
+ * @param      isAll  true to go into the directories in it, false to list them
  */
-static void _List(const char *directory,const char *prefix,LISTING *l,int depth) {
+static void _List(const char *directory,const char *prefix,LISTING *l,int depth,bool isAll) {
     int32_t h = FSOpenDirectory((char *)directory);
     if (h < 0) return;
     FSOBJECTINFO info;
@@ -220,13 +276,13 @@ static void _List(const char *directory,const char *prefix,LISTING *l,int depth)
         char name[FS_MAXFILENAMESIZE + 1],as[QL_NAME_MAX + 1];
         _AsQDOS(info.name,as);
         if (!_Join(name,prefix,as,"")) continue;
-        if (info.isDirectory) {
+        if (info.isDirectory && isAll) {
             if (depth >= DEPTH_MAX || strlen(name) >= QL_NAME_MAX) continue;
             char path[FS_MAXFILENAMESIZE + 1],inside[FS_MAXFILENAMESIZE + 1];
             _Join(path,directory,"/",info.name);
             _Join(inside,name,"_","");
             FSCloseDirectory(h);                                                    // (One open at a time : the
-            _List(path,inside,l,depth + 1);                                         // storage may allow no more.)
+            _List(path,inside,l,depth + 1,true);                                         // storage may allow no more.)
             h = FSOpenDirectory((char *)directory);                                 // Then back, past it.
             if (h < 0) return;
             FSOBJECTINFO skip;
@@ -246,7 +302,8 @@ static void _List(const char *directory,const char *prefix,LISTING *l,int depth)
         memset(&f,0,sizeof(f));
         strcpy(f.name,name);
         f.length = info.size;
-        if (info.size >= TRAILER_SIZE) {                                            // An executable ?
+        if (info.isDirectory) { f.type = TYPE_DIRECTORY;f.length = 0; }
+        else if (info.size >= TRAILER_SIZE) {                                            // An executable ?
             char path[FS_MAXFILENAMESIZE + 1];
             _Join(path,directory,"/",info.name);
             f.handle = FSOpen(path);
@@ -260,9 +317,9 @@ static void _List(const char *directory,const char *prefix,LISTING *l,int depth)
 
 static int32_t _Directory(int drive,const char *prefix,uint8_t **listing,uint32_t *size) {
     LISTING l = { NULL,0,0 };
-    char path[FS_MAXFILENAMESIZE + 1];
-    strcpy(path,QLDrivePath(drive));
-    _List(path,"",&l,0);                                                       // (prefix : all of it, for now.)
+    char path[FS_MAXFILENAMESIZE + 1],inside[QL_NAME_MAX + 2];
+    _FindDirectory(drive,prefix,path,inside);
+    _List(path,inside,&l,0,drive != QL_WIN1);
     *listing = (l.data != NULL) ? l.data : malloc(1);
     *size = l.size;
     return 0;
@@ -278,6 +335,8 @@ static int32_t _Info(int drive,char *medium,int *good,int *empty) {
     leaf = (leaf != NULL) ? leaf + 1 : path;
     memset(medium,' ',10);
     for (int i = 0;i < 10 && leaf[i] != '\0';i++) medium[i] = leaf[i];
+    *good = *empty = 0x7FFF;                                                        // (Shown as signed numbers.)
+    if (drive == QL_WIN1) return 0;                                                 // It may have thousands.
     uint8_t *listing = NULL;
     uint32_t size = 0,used = 0;
     _Directory(drive,"",&listing,&size);
@@ -286,7 +345,6 @@ static int32_t _Info(int drive,char *medium,int *good,int *empty) {
         used += (length + 511) / 512;
     }
     free(listing);
-    *good = 0x7FFF;                                                                 // (Shown as signed numbers.)
     *empty = 0x7FFF - (used > 0x7FFF ? 0x7FFF : used);
     return 0;
 }
@@ -300,5 +358,5 @@ static int32_t _Format(int drive,const char *medium,int *good,int *total) {
 }
 
 const DRIVEKIND qlDirectoryDrive = {
-    _Open,_Read,_Write,_Close,_Truncate,_Rename,_Remove,_Directory,_Info,_Format
+    _Open,_Read,_Write,_Close,_Truncate,_Rename,_Remove,_MakeDirectory,_Directory,_Info,_Format
 };

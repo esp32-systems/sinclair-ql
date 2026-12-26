@@ -468,5 +468,5 @@ static int32_t _Format(int drive,const char *medium,int *good,int *total) {
 }
 
 const DRIVEKIND qlImageDrive = {
-    _Open,_Read,_Write,_Close,_Truncate,_Rename,_Remove,_Directory,_Info,_Format
+    _Open,_Read,_Write,_Close,_Truncate,_Rename,_Remove,NULL,_Directory,_Info,_Format
 };

@@ -19,6 +19,8 @@ The games weren't played.
 
 The Windows version, run under Wine, was the same as the Linux one.
 
+On 26th December 2026, for version 1.1, WIN1_ was tried on the PC with both ROMs, with Toolkit II and without, and on the board : `DIR`, `MAKE_DIR`, `SAVE`, `LRUN`, `COPY`, `DELETE`, `EXEC` and `EXEC_W`. A file in a directory is there on the storage, and one put there is seen. The six demonstrations ran with both ROMs. The 14 screen tests pass.
+
 ## The processor
 
 It passes SingleStepTests' 680x0 suite : 821,967 tests, and 178,090 of address errors, with the right cycles. Three tests that are wrong themselves are left out. 356,843 random instructions did the same as Musashi's.

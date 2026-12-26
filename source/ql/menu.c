@@ -169,6 +169,8 @@ static void _Drive1(char *buffer,int size) { _Drive(0,buffer,size); }
 static void _Drive2(char *buffer,int size) { _Drive(1,buffer,size); }
 static void _Drive3(char *buffer,int size) { _Drive(2,buffer,size); }
 static void _Drive4(char *buffer,int size) { _Drive(3,buffer,size); }
+static void _DriveWin(char *buffer,int size) { _Drive(QL_WIN1,buffer,size); }
+static void _BrowseWin(void) { _Browse(QL_WIN1); }
 static void _Browse1(void) { _Browse(0); }
 static void _Browse2(void) { _Browse(1); }
 static void _Browse3(void) { _Browse(2); }
@@ -181,6 +183,7 @@ static const ITEM items[] = {
     { "MDV2_",_Drive2,NULL,_Browse2 },
     { "MDV3_",_Drive3,NULL,_Browse3 },
     { "MDV4_",_Drive4,NULL,_Browse4 },
+    { "WIN1_",_DriveWin,NULL,_BrowseWin },
     { NULL,NULL,NULL,NULL },
     { "ROM",_Rom,_ChangeRom,NULL },
     { "Memory",_Memory,_ChangeMemory,NULL },
@@ -231,7 +234,7 @@ static void _ReadDirectory(void) {
     int32_t e;
     while (entryCount < MAX_ENTRIES && ((e = FSReadDirectory(h,&info)) == 0 || e == FSERR_BADNAME)) {
         if (e != 0 || info.name[0] == '.' || info.isHidden) continue;
-        if (info.isDirectory || _IsImage(info.name)) _AddEntry(info.name,info.isDirectory);
+        if (info.isDirectory || (drive != QL_WIN1 && _IsImage(info.name))) _AddEntry(info.name,info.isDirectory);
     }
     FSCloseDirectory(h);
     qsort(entries + first,entryCount - first,sizeof(ENTRY),_Compare);
@@ -316,7 +319,7 @@ static void _Draw(void) {
     for (int row = 0;row < ROWS;row++) text[row][COLUMNS] = '\0';
     if (browsing) {
         char title[COLUMNS+1];
-        snprintf(title,sizeof(title),"MDV%d_",drive + 1);
+        snprintf(title,sizeof(title),"%s_",QLDriveName(drive));
         _Print(0,(COLUMNS - 5) / 2,title);
         _Print(1,0,directory);
         if (entry < top) top = entry;

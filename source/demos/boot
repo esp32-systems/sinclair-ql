@@ -1,0 +1,25 @@
+100 REMark The demonstrations' menu. It runs when the QL starts with these in MDV1_.
+110 MODE 4: WINDOW 512,256,0,0: PAPER 0: BORDER 0: CLS
+120 WINDOW #0,480,30,16,222: PAPER #0,0: BORDER #0,0: INK #0,4: CLS #0
+125 WINDOW #2,480,200,16,14: PAPER #2,0: BORDER #2,0: INK #2,4: CLS #2
+130 WINDOW 480,200,16,14: PAPER 0: BORDER 1,2
+140 CSIZE 2,1: INK 7: AT 1,6: PRINT "Demonstrations": CSIZE 2,0
+150 RESTORE : INK 4
+160 FOR i=1 TO 6
+170   READ file$,title$
+180   AT 4+2*i,6: PRINT i;"  ";title$
+190 END FOR i
+200 REPeat choose
+210   k=CODE(INKEY$(-1))-48
+220   IF k>=1 AND k<=6: EXIT choose
+230 END REPeat choose
+240 RESTORE
+250 FOR i=1 TO k: READ file$,title$
+260 CLS: CSIZE 2,0
+270 LRUN "mdv1_"&file$
+280 DATA "hello_bas","Hello, world"
+290 DATA "keyboard_bas","The keyboard"
+300 DATA "sound_bas","Sound"
+310 DATA "mode4_bas","Drawing in MODE 4"
+320 DATA "mode8_bas","Drawing in MODE 8"
+330 DATA "job_bas","A machine code job"

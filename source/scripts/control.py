@@ -30,7 +30,7 @@ DEFAULT_PORT = "COM3" if os.name == "nt" else "/dev/ttyACM0"
 RUNTIME_PORT = "tcp:localhost:6565"
 CHUNK = 4096                                                                    # Bytes a command carries
 
-DRIVES = 4                                                                      # MDV1_ to MDV4_
+DRIVES = 5                                                                      # MDV1_ to MDV4_, WIN1_
 TYPING = 200                                                                    # Characters sent at once
 
 class ControlError(Exception):
@@ -434,7 +434,7 @@ def Main():
   mkdir <dir>                   make a directory
 
   mount <drive> <dir|image>     drive 1-4 is MDV1_-MDV4_ : a directory or a microdrive image
-                                (.mdv) on the storage
+                                (.mdv) on the storage. 5 is WIN1_, a directory
   umount <drive>                empty a drive
   drives                        what is in each drive
   mdv ls <image>                list a microdrive image on the storage
@@ -530,7 +530,7 @@ def Run(link,storage,words,args):
         link.Command("MOUNT",int(words[0]) - 1,*([Name(words[1])] if command == "mount" else []))
     elif command == "drives":
         for drive in range(DRIVES):
-            print("MDV{0}_ : {1}".format(drive + 1,Where(link,drive) or "-"))
+            print("{0}_ : {1}".format("WIN1" if drive == 4 else "MDV%d" % (drive + 1),Where(link,drive) or "-"))
     elif command == "screen":
         print("\n".join(ScreenText(link.Command("SCREEN"))))
     elif command == "ready":

@@ -27,6 +27,7 @@ The QL asks for a key : **F1** for a monitor (512 dots across, 4 colours) or **F
 | --- | --- |
 | `-load <name>` | Put it in MDV1_, and start it (F1, if `-tv` isn't there) |
 | `-mdv1 <name>` to `-mdv4` | What is in each drive : a directory on the storage, or a microdrive image (`.mdv`) |
+| `-win1 <name>` | The directory that is WIN1_ |
 | `-type <text>` | Type this, when SuperBASIC is ready. `\n` is ENTER |
 | `-minerva`, `-js` | Which ROM |
 | `-rom <file>` | Another ROM, 48K, a file on the PC |
@@ -77,22 +78,34 @@ Print Screen opens it over the display, and the QL stops until it is closed. Up 
 | --- | --- |
 | Reset | It clears the memory, and runs `boot` from MDV1_ again |
 | MDV1_ to MDV4_ | What is in each : Enter chooses, and Delete takes it out |
+| WIN1_ | The directory that is the hard drive |
 | ROM | Minerva or JS |
 | Memory | 128K, which is the QL's, 384K, 640K or 896K |
 | Start | What answers the F1 or F2 question |
 | Processor | 7.5MHz, which is the QL's, 10, 16 or 20MHz |
 | Speed | Normal, 2, 4 or 8 times, or Turbo |
 
-If the ROM or the memory was changed, the QL is reset when the menu closes. The settings, and what is in the drives, are kept in `ql.cfg` (on the SD card, in `/ql`). Without that file, MDV1_ is the directory `default`, or `boot.mdv`, if there is one.
+If the ROM or the memory was changed, the QL is reset when the menu closes. The settings, and what is in the drives, are kept in `ql.cfg` (on the SD card, in `/ql`). Without that file, MDV1_ is the directory `default`, or `boot.mdv`, if there is one, and WIN1_ the directory `win1`.
 
 ## Drives
 
 - **A `.mdv` file** is a whole microdrive cartridge. `FORMAT` makes one.
 - **A directory** can be a drive too : choose "(this directory)" in it. `hello.bas` there is `hello_bas` on the QL, and `games/pengi` is `games_pengi`.
+- **WIN1_** is a hard drive : a directory on the storage. `DIR win1_` lists only what is in it, and `DIR win1_games` what is in `games`. `MAKE_DIR win1_games` makes a directory (without Toolkit II its name needs quotes), and `DELETE` removes an empty one.
 - `MOUNT 2,"games/qstar.mdv"` puts something in a drive from SuperBASIC, and `MOUNT 2` takes it out.
 - `source/scripts/makemdv.py` makes a `.mdv` on the PC.
 
 `components/drives.md` has more.
+
+## Demonstrations
+
+`demos.mdv` is in each release. `source/demos/make.py` makes it. Put it in MDV1_ and reset, or :
+
+```
+ql -load demos.mdv
+```
+
+A menu starts one of six small programs, five in SuperBASIC and one in machine code. They are in `source/demos`, to be read.
 
 ## The serial port
 

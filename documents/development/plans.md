@@ -241,3 +241,9 @@ Still open :
 
 6. **Code from other emulators** : sQLux / uQLx are the references for the IPC protocol and the ZX8302. If their code is adapted, the project's licence must match theirs (as the C65's is GPL for xemu). Is GPL acceptable here too ? Minerva is GPL v2, so a build with it built in is GPL v2 anyway.
 7. **References** : the QL Technical Guide and a QL hardware description (schematics) in `documents/`, as `c65.txt` is for the C65, would help the hardware work.
+
+## Version 1.1
+
+- [x] Step 12, the hard drive.
+- [x] Step 15, the demonstrations.
+- [ ] 17. Version 1.1 : WIN1_, and the demonstrations

@@ -1,21 +1,22 @@
-# The drives : MDV1_ to MDV4_
+# The drives : MDV1_ to MDV4_, and WIN1_
 
 `source/components/ql` : `ql_device.c` (the driver), `ql_directory.c` (a directory as a drive), `ql_mdv.c` (an MDV image as a drive). The driver ROM also starts Toolkit II (`documents/roms.md`).
 
 Each drive holds a **directory** on the storage (the SD card, or the `-storage` directory on the PC), an **MDV image** (a name ending `.mdv`), or nothing. QDOS sees them all as microdrives : `LOAD mdv1_prog_bas`, `SAVE`, `DIR`, `EXEC`, `LRUN`, `COPY`, `DELETE`, `FORMAT`, `OPEN_IN` / `OPEN_NEW` and the rest work on them, with either ROM. The QL's own microdrive hardware isn't emulated : the ROM's driver finds no cartridges.
 
-At start up the drives are those in `ql.cfg`. Without it, MDV1_ is the `default` directory, or `boot.mdv`, if there is one, so `mdv1_boot` runs. On the PC, `-mdv1 <name>` ... `-mdv4 <name>` choose for that run. `control.py mount`, `umount` and `drives` change them while the QL runs, and so does SuperBASIC's `MOUNT` :
+At start up the drives are those in `ql.cfg`. Without it, MDV1_ is the `default` directory, or `boot.mdv`, if there is one, so `mdv1_boot` runs, and WIN1_ is the `win1` directory. On the PC, `-mdv1 <name>` ... `-mdv4 <name>` and `-win1 <name>` choose for that run. `control.py mount`, `umount` and `drives` change them while the QL runs, and so does SuperBASIC's `MOUNT` :
 
 ```
 MOUNT 2,"games/qstar.mdv"     an MDV image (or a directory) on the storage in MDV2_
 MOUNT 2                       MDV2_ empty
+MOUNT 5,"work"                a directory as WIN1_
 ```
 
-`MOUNT` is in the driver ROM. A drive outside 1-4 is "bad parameter", a name not there "not found". It doesn't change `ql.cfg`.
+`MOUNT` is in the driver ROM. A drive outside 1-5 is "bad parameter", a name not there "not found". It doesn't change `ql.cfg`.
 
 ## The driver ROM
 
-`source/components/ql/rom/driver.asm`, assembled by Alfred Arnold's AS (`asl`, `p2bin`) and made into `ql_driverrom.c` by `make -C source/ql driver`. It is put in the cartridge port ($C000) : QDOS prints its name ("Emulator drives MDV1_-MDV4_") at start up and calls its initialisation, which links a directory device driver called MDV ahead of the ROM's own. So `mdv1_` names ours.
+`source/components/ql/rom/driver.asm`, assembled by Alfred Arnold's AS (`asl`, `p2bin`) and made into `ql_driverrom.c` by `make -C source/ql driver`. It is put in the cartridge port ($C000) : QDOS prints its name ("Emulator drives MDV1_-MDV4_ WIN1_") at start up and calls its initialisation, which links two directory device drivers, WIN and MDV, ahead of the ROM's own. So `mdv1_` names ours. They differ only in opening and formatting, whose entries say which it is.
 
 Each of the driver's entries (open, I/O, close, format) writes a byte to $1C000. That calls `QLDeviceTrap()`, which does the work in C with the 68008's registers and puts QDOS's error code in D0. The ROM sets the flags from D0 and returns. Close then unlinks the channel from the file system's list (UT.UNLNK) and gives its memory back (MM.RECHP), as the QL Technical Guide says a directory driver must.
 
@@ -30,6 +31,7 @@ The vectors QDOS keeps at $C0-$D4 (MM.RECHP, UT.UNLNK ...) hold the routines' ad
 | FS.HEADS, FS.HEADR | The file header : type, data space (EXEC) |
 | FS.LOAD, FS.SAVE | Whole files (LBYTES, SBYTES, EXEC) |
 | FS.RENAM, FS.TRUNC | Rename, truncate |
+| IOF.MKDR | An empty file becomes a directory (WIN1_, and directories as MDVs) |
 
 Open keys : old (exclusive or shared), new, overwrite, a directory ; and delete. Up to 32 files can be open.
 
@@ -37,7 +39,10 @@ Open keys : old (exclusive or shared), new, overwrite, a directory ; and delete.
 
 - **Names** : a QDOS name matches a file ignoring case, with each `.` in the storage's name as `_` : `hello_bas` is `hello.bas` (or `hello_bas`). A directory inside is part of the name : `games_pengi` is `games/pengi`. A new file is made with the name QDOS gives it.
 - **Executables** : QDOS keeps a file type and data space with an executable (for `EXEC`). On the storage they follow the file's data, as QL cross compilers make them : `XTcc`, then the data space (4 bytes, high byte first). The length QDOS sees doesn't count them.
-- `DIR` lists the files, and those in directories inside it (four deep) with their names joined. The sectors shown are as if a microdrive : 32767, less 512 bytes for each block used.
+- **MDV1_ to MDV4_** : `DIR` lists the files, and those in directories inside it (eight deep) with their names joined. `DIR mdv1_games` lists only those in `games`. The sectors shown are as if a microdrive : 32767, less 512 bytes for each block used.
+- **WIN1_** : `DIR` lists one directory, as hard drives do. The directories in it are entries of type 255, which Toolkit II shows with "->". The sectors are always 32767. `DELETE` removes an empty directory.
+- A name that isn't a directory's lists the last one that it names, as hard drives do.
+- `MAKE_DIR` is Toolkit II's, or without it the driver ROM's, which takes a string.
 - `FORMAT` doesn't empty a directory.
 
 ## An MDV image

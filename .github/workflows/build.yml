@@ -59,7 +59,7 @@ jobs:
         run: CMAKE_PREFIX_PATH="$HOME/sdl" make -C source/ql emulator
       - name: Put it together
         run: |
-          mkdir -p out && cp build/ql LICENSE NOTICE documents/{enhancements,install,limits,roms,todo,usage,validation}.md out/
+          mkdir -p out && python3 source/demos/make.py && cp build/ql build/demos.mdv LICENSE NOTICE documents/{enhancements,install,limits,roms,todo,usage,validation}.md out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
           patchelf --set-rpath '$ORIGIN' out/ql
           out/ql --help
@@ -77,7 +77,7 @@ jobs:
       - name: Build
         run: |
           make -C source/ql windows
-          cp LICENSE NOTICE documents/{enhancements,install,limits,roms,todo,usage,validation}.md build/windows/
+          python3 source/demos/make.py && cp build/demos.mdv LICENSE NOTICE documents/{enhancements,install,limits,roms,todo,usage,validation}.md build/windows/
       - uses: actions/upload-artifact@v7
         with: { name: ql-windows, path: build/windows, if-no-files-found: error }
 
@@ -110,7 +110,7 @@ jobs:
         run: |
           pip install -q platformio==6.2.0
           make -C source/ql compile
-          mkdir -p out && cp LICENSE NOTICE documents/{enhancements,install,limits,roms,todo,usage,validation}.md out/
+          python3 source/demos/make.py && mkdir -p out && cp build/demos.mdv LICENSE NOTICE documents/{enhancements,install,limits,roms,todo,usage,validation}.md out/
           cp source/ql/build/board/p4/firmware.factory.bin out/ql-board.bin
       - uses: actions/upload-artifact@v7
         with: { name: ql-board, path: out, if-no-files-found: error }

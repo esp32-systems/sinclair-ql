@@ -85,9 +85,12 @@ const char *QLBuildCommit(void);
 //
 //      The drives, the keyboard and the screen
 //
-#define QL_DRIVES           (4)                                                     // MDV1_ to MDV4_
+#define QL_MDVS             (4)                                                     // MDV1_ to MDV4_
+#define QL_WIN1             (QL_MDVS)                                               // then WIN1_, always a directory
+#define QL_DRIVES           (QL_MDVS + 1)
 bool QLMount(int drive,const char *path);                                           // A directory or .mdv image, "" none
 const char *QLGetMount(int drive);
+const char *QLDriveName(int drive);                                                 // "MDV1" ... "WIN1"
 bool QLDriveInUse(int drive);                                                       // A file open on it
 bool QLTypeText(const uint8_t *text,int count);                                     // Type (ql_type.c) : ASCII, $0A
 int QLTypingLeft(void);                                                             // Characters the QL hasn't read yet

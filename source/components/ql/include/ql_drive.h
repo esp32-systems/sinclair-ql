@@ -37,6 +37,8 @@
 #define ERR_NI          (-19)
 #define ERR_RO          (-20)
 
+#define TYPE_DIRECTORY  (255)                                                       // A file's type
+
 #define KEY_OLD         (0)                                                         // Open keys
 #define KEY_SHARE       (1)
 #define KEY_NEW         (2)
@@ -45,7 +47,7 @@
 
 typedef struct _QLFile {
     bool inUse;
-    int drive;                                                                      // 0-3
+    int drive;                                                                      // 0-3 MDV1_ to MDV4_, 4 WIN1_
     char name[QL_NAME_MAX + 1];                                                     // QDOS's name
     uint32_t position,length;                                                       // The data
     uint8_t access,type;                                                            // The header
@@ -71,6 +73,7 @@ typedef struct _DriveKind {
     int32_t (*truncate)(QLFILE *f);                                                 // At the position
     int32_t (*rename)(QLFILE *f,const char *name);
     int32_t (*remove)(int drive,const char *name);
+    int32_t (*makeDirectory)(int drive,const char *name);                           // (NULL : it has none.)
     int32_t (*list)(int drive,const char *prefix,uint8_t **listing,uint32_t *size); // 64 byte entries
     int32_t (*info)(int drive,char *medium,int *good,int *empty);                   // medium : 10 characters
     int32_t (*format)(int drive,const char *medium,int *good,int *total);

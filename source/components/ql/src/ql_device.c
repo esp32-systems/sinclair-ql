@@ -10,8 +10,8 @@
 // *******************************************************************************************
 //
 //      QDOS starts a ROM in the cartridge port ($C000) at start up : it prints its name and
-//      calls its initialisation. That links a directory device driver named MDV, ahead of
-//      the ROM's own, so MDV1_ to MDV4_ are ours. The initialisation writes TRAP_RESET :
+//      calls its initialisation. That links directory device drivers named MDV and WIN, ahead
+//      of the ROM's own, so MDV1_ to MDV4_ and WIN1_ are ours. The initialisation writes TRAP_RESET :
 //      no files are open. Each of its entries writes a byte to
 //      $1C000, which calls QLDeviceTrap() : the work is done here, in C, with the 68008's
 //      registers, and the error code put in D0. The ROM sets the flags from D0 and returns.
@@ -38,15 +38,18 @@
 
 #include <ctype.h>
 #include <stdlib.h>
+#include <strings.h>
 #include "ql_drive.h"
 
 #define CHANNEL_MAGIC   (0x514C4644)                                                // "QLFD"
 #define FILES_MAX       (32)                                                        // Open at once, at most
 
-enum { TRAP_RESET = 0,TRAP_OPEN,TRAP_IO,TRAP_CLOSE,TRAP_FORMAT,TRAP_TOOLKIT_SIZE,TRAP_TOOLKIT_COPY,TRAP_STARTED,TRAP_MOUNT }; // As driver.asm
+enum { TRAP_RESET = 0,TRAP_OPEN,TRAP_IO,TRAP_CLOSE,TRAP_FORMAT,TRAP_TOOLKIT_SIZE,TRAP_TOOLKIT_COPY,TRAP_STARTED,TRAP_MOUNT,
+       TRAP_OPEN_WIN,TRAP_FORMAT_WIN,TRAP_MAKE_DIR };                               // // As driver.asm
 
 static QLFILE files[FILES_MAX];
 static int32_t _MountKeyword(void);
+static int32_t _MakeDirectoryKeyword(void);
 static const uint8_t *toolkit = NULL;                                               // Toolkit II, NULL : none
 static uint32_t toolkitSize = 0;
 static struct {
@@ -135,12 +138,18 @@ static void _Free(QLFILE *f) {
 //
 // *******************************************************************************************
 
+static int _DriveOf(int first,int number) {                                         // -1 : it isn't one
+    return (number >= 1 && number <= ((first == QL_WIN1) ? 1 : QL_MDVS)) ? first + number - 1 : -1;
+}
+
 /**
  * @brief      Open : a file, a directory, or delete one (key -1).
+ *
+ * @param[in]  first  The device's first drive : 0 for MDV1_, QL_WIN1
  */
-static int32_t _Open(void) {
+static int32_t _Open(int first) {
     uint32_t chan = A(0);
-    int drive = QLRead(A(1) + 0x14) - 1;                                            // MDV1_ is 1.
+    int drive = _DriveOf(first,QLRead(A(1) + 0x14));                                // MDV1_ is 1.
     int key = (int8_t)QLRead(chan + 0x1C);
     if (drive < 0 || drive >= QL_DRIVES) return ERR_NF;
     const DRIVEKIND *kind = QLDriveKind(drive);
@@ -160,7 +169,7 @@ static int32_t _Open(void) {
     if (key == KEY_DIRECTORY || (name[0] == '\0' && key <= KEY_SHARE)) {            // A directory : its entries.
         uint32_t size = 0;
         e = kind->list(drive,name,&f->listing,&size);
-        f->length = size;
+        f->length = size;f->type = TYPE_DIRECTORY;
     } else {
         f->updated = ZX8302GetClock();
         e = kind->open(f,key);
@@ -348,6 +357,15 @@ static int32_t _IO(void) {
             if (e == 0) strcpy(f->name,_StripDevice(name));
             return e;
         }
+        case 0x4D:                                                                  // IOF.MKDR : an empty file becomes one
+            if (f->listing != NULL || kind->makeDirectory == NULL) return ERR_BP;
+            if (f->length != 0) return ERR_IU;
+            kind->close(f);
+            e = kind->remove(f->drive,f->name);
+            if (e == 0) e = kind->makeDirectory(f->drive,f->name);
+            f->listing = malloc(1);f->type = TYPE_DIRECTORY;                        // (Nothing in it. Its file has gone.)
+            if (f->listing == NULL) { f->gone = true;return ERR_OM; }
+            return e;
         case 0x4B:                                                                  // FS.TRUNC
             if (f->listing != NULL) return ERR_RO;
             e = kind->truncate(f);
@@ -363,8 +381,8 @@ static int32_t _IO(void) {
 //
 // *******************************************************************************************
 
-static int32_t _Format(void) {
-    int drive = (D(1) & 0xFF) - 1;
+static int32_t _Format(int first) {
+    int drive = _DriveOf(first,D(1) & 0xFF);
     if (drive < 0 || drive >= QL_DRIVES || QLDriveKind(drive) == NULL) return ERR_NF;
     for (int i = 0;i < FILES_MAX;i++) if (files[i].inUse && files[i].drive == drive) return ERR_IU;
     char name[QL_NAME_MAX + 6];
@@ -392,10 +410,13 @@ void QLDeviceTrap(uint8_t entry) {
         case TRAP_RESET:                                                            // Starting : no files open.
             QLDeviceReset();
             return;
-        case TRAP_OPEN:     e = _Open();break;
+        case TRAP_OPEN:     e = _Open(0);break;
+        case TRAP_OPEN_WIN: e = _Open(QL_WIN1);break;
         case TRAP_IO:       e = _IO();break;
         case TRAP_CLOSE:    e = _Close();break;
-        case TRAP_FORMAT:   e = _Format();break;
+        case TRAP_FORMAT:   e = _Format(0);break;
+        case TRAP_FORMAT_WIN: e = _Format(QL_WIN1);break;
+        case TRAP_MAKE_DIR: e = _MakeDirectoryKeyword();break;
         case TRAP_TOOLKIT_SIZE:
             D(1) = (toolkit != NULL) ? toolkitSize : 0;
             break;
@@ -447,6 +468,19 @@ static int32_t _MountKeyword(void) {
 }
 
 /**
+ * @brief      MAKE_DIR name$ : "win1_games", or "games", which is WIN1_'s too.
+ */
+static int32_t _MakeDirectoryKeyword(void) {
+    char name[QL_NAME_MAX + 6];
+    if (D(3) != 1) return ERR_BP;
+    _String(A(1),name,QL_NAME_MAX + 5);
+    const char *leaf = _StripDevice(name);
+    if (leaf != name && strncasecmp(name,"win1_",5) != 0) return ERR_BP;
+    const DRIVEKIND *kind = QLDriveKind(QL_WIN1);
+    return (kind == NULL) ? ERR_NF : (leaf[0] == '\0' || strlen(leaf) > QL_NAME_MAX) ? ERR_BN : kind->makeDirectory(QL_WIN1,leaf);
+}
+
+/**
  * @brief      Toolkit II (a 16K ROM image), put in the resident procedure area by the
  *             driver ROM at the next start up. NULL : none.
  */
@@ -473,7 +507,7 @@ bool QLDriveInUse(int drive) {
 /**
  * @brief      Put a directory or an MDV image (a name ending .mdv) in a drive.
  *
- * @param[in]  drive  0-3 (MDV1_ to MDV4_)
+ * @param[in]  drive  0-3 (MDV1_ to MDV4_), or QL_WIN1 (only a directory)
  * @param[in]  path   On the storage : NULL or "" empties it
  *
  * @return     false if it isn't there.
@@ -492,6 +526,7 @@ bool QLMount(int drive,const char *path) {
     while (path[0] == '/' && path[1] != '\0') path++;
     int n = strlen(path);
     bool image = n > 4 && QLNamesMatch(path + n - 4,".mdv");
+    if (image && drive == QL_WIN1) return false;
     if (!image) {                                                                   // (An image needn't be there yet :
                                                                                     // FORMAT makes it.)
         int32_t h = FSOpenDirectory((char *)path);
@@ -509,6 +544,11 @@ bool QLMount(int drive,const char *path) {
  */
 const char *QLGetMount(int drive) {
     return (drive >= 0 && drive < QL_DRIVES) ? drives[drive].path : "";
+}
+
+const char *QLDriveName(int drive) {
+    static const char *names[QL_DRIVES] = { "MDV1","MDV2","MDV3","MDV4","WIN1" };
+    return names[drive];
 }
 
 const DRIVEKIND *QLDriveKind(int drive) { return drives[drive].kind; }

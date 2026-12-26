@@ -1,5 +1,6 @@
   -load <name>        put it in MDV1_, and start it : a microdrive image (.mdv), or a directory
   -mdv1 <name>        what is in MDV1_ (to -mdv4)
+  -win1 <name>        the directory that is WIN1_, a hard drive
   -type <text>        type it when SuperBASIC is ready : \n is ENTER
   -minerva, -js       which ROM
   -rom <file>         another ROM (48K, a file on the PC)

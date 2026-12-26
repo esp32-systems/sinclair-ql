@@ -1,6 +1,6 @@
 # To do
 
-Outstanding work only. **When something is done, take it out of here**, and tick its box in `development/plans.md` if it has one. As of 25th December 2026.
+Outstanding work only. **When something is done, take it out of here**, and tick its box in `development/plans.md` if it has one. As of 26th December 2026.
 
 ## On the board
 
@@ -9,8 +9,5 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ## Emulation
 
-- A hard drive, WIN1_ (`development/plans.md`, step 12).
-- Demonstration programs (step 15).
-- `DIR` of a directory inside a drive's.
 - Try the keypad and a second gamepad by hand.
 - Play the games, which have only been started.

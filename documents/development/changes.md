@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 26th December 2026 : version 1.1
+
+- **Version 1.1.**
+- **WIN1_**, a hard drive : a directory on the storage, with directories inside it, and `MAKE_DIR`.
+- `DIR` of a directory inside a drive's.
+- **Demonstrations**, on `demos.mdv`.
+
 ## 25th December 2026 : version 1.0
 
 - **Version 1.0 is released.**
