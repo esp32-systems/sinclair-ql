@@ -40,6 +40,7 @@
 //      back to the storage when a file written is closed, or one is deleted or renamed.
 //
 
+#include "storage_module.h"
 #include "ql_drive.h"
 
 #define RECORD_SIZE     (686)
@@ -343,6 +344,7 @@ static int32_t _Open(QLFILE *f,int key) {
 }
 
 static int32_t _Read(QLFILE *f,uint32_t position,uint8_t *data,uint32_t count) {
+    STGLoading();
     IMAGE *m = _Image(f->drive);
     if (m == NULL) return ERR_NF;
     return _ReadStream(m,f->blocks,position + 64,data,count);
