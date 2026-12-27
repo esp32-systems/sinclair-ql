@@ -11,5 +11,5 @@ PRINT KEYROW(1)
 = 0
 MODE 8:PRINT RMODE
 MODE 4
-$ sound
+$ beep
 = Silent, the last : pitch 21 to 21, every 0, for 0, step 0, wrap 0, random 0, fuzzy 0

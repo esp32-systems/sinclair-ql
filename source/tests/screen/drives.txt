@@ -6,10 +6,10 @@ NEW
 LRUN mdv1_prog_bas
 = from the drive
 ! mdv new cart.mdv blank
-! mount 2 cart.mdv
-$ drives
-= MDV1_ : default
-= MDV2_ : cart.mdv
+! disk mdv2 cart.mdv
+$ disk
+= mdv1 : default
+= mdv2 : cart.mdv
 CLS:COPY mdv1_prog_bas TO mdv2_other
 DIR mdv2_
 = blank
