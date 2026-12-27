@@ -124,26 +124,15 @@ Scroll Lock stops the 68008 and shows the debugger : the code around PC, the reg
 | F2 | Code address back to PC |
 | F1 | Reset |
 | 0-9, A-F | Type a code address ; with SHIFT or CTRL, the memory address |
+| Up, Down | The memory, a screenful back or on |
 | TAB (held) | Show the QL's display |
 
 ## Controlling it from the PC
 
-`source/scripts/control.py` controls the emulator, on the board over its USB-C cable or on the PC (`-r`, with the emulator started with `-control`). Run it alone for all the commands.
-
-| Command | |
-| --- | --- |
-| `ls`, `get`, `put`, `rm`, `mv`, `mkdir` | Files on the SD card |
-| `roms` | Put the ROMs on the SD card |
-| `mount <drive> <name>`, `umount`, `drives` | What is in the drives |
-| `mdv ls`, `get`, `put`, `rm`, `new` | The files in a microdrive image on the SD card |
-| `type <text>`, `ready`, `screen` | Type, wait for SuperBASIC, and read the screen |
-| `key <keys>` | Press keys |
-| `menu`, `shot [file]` | What the menu shows ; save the display, as a PNG file |
-| `reset`, `pause`, `resume`, `run <frames>`, `speed [n]` | |
-| `regs`, `peek`, `poke`, `sound` | The registers, memory, and what `BEEP` was given |
-| `bench`, `cores` | How fast it goes, and what each core is doing |
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
 
 ```
-python3 source/scripts/control.py put game.mdv games/
-python3 source/scripts/control.py mount 1 games/game.mdv
+control.py put game.mdv games/         copy a microdrive to the SD card
+control.py disk mdv1 /games/game.mdv   and put it in MDV1_
+control.py shot                        save the display, as shot.png
 ```

@@ -97,6 +97,20 @@ static void _LowerCase(char *p) {
     }
 }
 
+static uint64_t frameStart = 0;                                                     // The cycle count when this frame began
+
+/**
+ * @brief      The machine calls this when each frame begins.
+ */
+void DBGNewFrame(void) { frameStart = cpu68k.totalCycles; }
+
+static void _Cycles(int col,int row) {                                              // Since then (a reset can put the count back)
+    char buffer[12];
+    const uint64_t now = cpu68k.totalCycles;
+    snprintf(buffer,sizeof(buffer),"%u",(unsigned)(now < frameStart ? now : now - frameStart));
+    _Text(col,row,buffer,DBG_DATA,DBG_BACKGROUND);
+}
+
 /**
  * @brief      Fill the grid with the debugger screen.
  */
@@ -137,7 +151,8 @@ void DBGDrawScreen(void) {
              (sr & CPU_SR_V) ? 'V' : '-',(sr & CPU_SR_C) ? 'C' : '-');
     _Text(REGISTERS,12,"F",DBG_ADDRESS,DBG_BACKGROUND);
     _Text(REGISTERS + 3,12,buffer,DBG_DATA,DBG_BACKGROUND);
-    _Register(REGISTERS,13,"CY",(uint32_t)cpu68k.totalCycles,8);
+    _Text(REGISTERS,13,"CY",DBG_ADDRESS,DBG_BACKGROUND);
+    _Cycles(REGISTERS + 3,13);
     _Text(REGISTERS + 12,13,"BP",DBG_ADDRESS,DBG_BACKGROUND);                        // The breakpoint, if there is one.
     if (dbg.breakpoint >= 0) _Hex(REGISTERS + 15,13,dbg.breakpoint,6,DBG_DATA,DBG_BACKGROUND);
     else _Text(REGISTERS + 15,13,"------",DBG_DATA,DBG_BACKGROUND);

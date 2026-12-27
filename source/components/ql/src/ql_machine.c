@@ -327,6 +327,9 @@ static bool _RunScanline(void) {
  * @param[in]  draw  false : the lines written stay to be drawn in another.
  */
 void QLRunFrame(bool draw) {
+    #ifdef CPU_DEBUGGER
+    DBGNewFrame();
+    #endif
     ZX8301SkipDrawing(!draw);
     while (!_RunScanline()) {}
     const uint64_t t = COMClockMicroseconds();
