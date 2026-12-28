@@ -29,7 +29,7 @@ Numbers are in hex (`$` or `0x` may go before them, `#` for decimal), but counts
 | `mdv put <image> <local> [name]` | copy a file to one (hello.bas is hello_bas) |
 | `mdv rm <image> <name>` | delete a file in one |
 | `mdv new <image> [medium]` | a new, empty, one |
-| `roms [local dir]` | put the ROMs in /roms/sinclair-ql (from build/roms/sinclair-ql) |
+| `roms [local dir]` | put the ROMs in /sinclair-ql/system (from build/roms/sinclair-ql) |
 
 ## Disks, tapes and cartridges
 

@@ -4,7 +4,7 @@ Newest first.
 
 ## Not released yet
 
-- **Its directories on the SD card have the same name as the project** : `/ql` is now `/sinclair-ql`, and `/roms/ql` is `/roms/sinclair-ql`. Rename yours, or it won't find your files.
+- **On the SD card, everything is in `/sinclair-ql`** : the ROMs in `/sinclair-ql/system`, which were in `/roms`. It was `/ql` for the rest. Move yours, or it won't find them.
 
 ## 28th December 2026 : version 1.2
 

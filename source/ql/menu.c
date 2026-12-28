@@ -116,7 +116,7 @@ static void _Rom(char *buffer,int size) { snprintf(buffer,size,"%s",QLGetRom() =
 
 static void _ChangeRom(int direction) {
     (void)direction;
-    if (!QLSetRom(1 - QLGetRom())) _Say("%s isn't in /roms/sinclair-ql",QLGetRom() == QL_ROM_JS ? "minerva.rom" : "js.rom");
+    if (!QLSetRom(1 - QLGetRom())) _Say("%s isn't in /sinclair-ql/system",QLGetRom() == QL_ROM_JS ? "minerva.rom" : "js.rom");
 }
 
 static void _Memory(char *buffer,int size) { snprintf(buffer,size,"%dK%s",QLGetNextMemory(),QLGetNextMemory() == 128 ? " (the QL's)" : ""); }

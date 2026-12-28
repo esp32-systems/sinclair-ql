@@ -4,7 +4,7 @@ The QL needs its own ROM : either Minerva or Sinclair's JS. Toolkit II is wanted
 
 ## Where they go
 
-**`/roms/sinclair-ql/` on the SD card**, each as a file of its own, with the name it has below. Make the two directories, and put them there.
+**`/sinclair-ql/system/` on the SD card**, each as a file of its own, with the name it has below. Make the two directories, and put them there.
 
 - **It starts with whichever of Minerva and JS is there.** If neither is, the display says so, and it starts by itself when one comes.
 - Or send them from the PC to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.

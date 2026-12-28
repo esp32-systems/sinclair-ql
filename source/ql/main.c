@@ -27,7 +27,7 @@
 #include "cpu_debugger.h"
 #endif
 
-static ROMFILE romFiles[] = {                                                       // In /roms/sinclair-ql
+static ROMFILE romFiles[] = {                                                       // In /sinclair-ql/system
     { "minerva.rom",QL_ROM_SIZE,NULL },                                             // (As QL_ROM_MINERVA,
     { "js.rom",QL_ROM_SIZE,NULL },                                                  // QL_ROM_JS : one of them is enough.)
     { "toolkit2.rom",0x4000,NULL }
