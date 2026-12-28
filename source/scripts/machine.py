@@ -20,7 +20,7 @@ from control import *
 
 NAME = "the QL"
 GREETING = "QLCONTROL"
-ROMS = "ql"
+ROMS = "sinclair-ql"
 HAS = "sound regs type screen menu"
 FRAME_RATE = 50
 PARTS = [("68000","the 68000, and the chips it uses"),("Video","making the picture"),("Others","the keyboard, typing and the serial port")]

@@ -24,7 +24,7 @@
 #ifdef RUNTIME
 #define FILE_NAME       "/ql.cfg"
 #else
-#define FILE_NAME       "/ql/ql.cfg"                                                // The rest of the card is for other things.
+#define FILE_NAME       "/sinclair-ql/ql.cfg"                                                // The rest of the card is for other things.
 #endif
 #define FILE_SIZE       (1024)                                                      // The most that is read
 
@@ -84,7 +84,7 @@ bool SETSave(void) {
         if (QLGetMount(d)[0] != '\0') size += snprintf(data + size,sizeof(data) - size,"%s %s\n",QLDriveName(d),QLGetMount(d));
     }
     #ifndef RUNTIME
-    if (STGIsAvailable()) FSCreateDirectory("/ql");
+    if (STGIsAvailable()) FSCreateDirectory("/sinclair-ql");
     #endif
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_WRITE | FSMODE_CREATE) : -1;
     if (h < 0) return false;

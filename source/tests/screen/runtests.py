@@ -19,7 +19,7 @@
 #       in what it printed. SuperBASIC is started in monitor mode.
 #
 #       Each is run with both ROMs, flat out, each on an emulator of its own, all at once. MDV1_ is an
-#       empty directory. The ROMs are from build/roms/ql. With no tests given, all the .txt files here are
+#       empty directory. The ROMs are from build/roms/sinclair-ql. With no tests given, all the .txt files here are
 #       run. The exit status is the number that failed.
 #
 # *******************************************************************************************

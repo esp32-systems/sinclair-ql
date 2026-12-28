@@ -13,13 +13,13 @@
 #
 #       Minerva is free (GPL v2), so it is downloaded, from sQLux's repository, if it isn't in what is given.
 #       Sinclair's JS and Toolkit II are only looked for in what you have, and in zip files, by their
-#       SHA-256. They are put in build/roms/ql with their right names, where the PC's emulator looks as well
-#       as in /roms/ql on its storage. "control.py roms" sends them from there to the SD card. See
+#       SHA-256. They are put in build/roms/sinclair-ql with their right names, where the PC's emulator looks as well
+#       as in /roms/sinclair-ql on its storage. "control.py roms" sends them from there to the SD card. See
 #       documents/roms.md.
 #
 import hashlib,os,sys,urllib.request,zipfile
 
-TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/ql")
+TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/sinclair-ql")
 ROMS = {                                                                        # Bytes, and SHA-256
     "minerva.rom":(49152,"bc954b7b5fb12b1ed98cc54d8cf13f425d97b79997e9bc967a8715f1ccbf5555"),
     "js.rom":(49152,"fc6a683e44570d7e4a144580729e25ff4b3bd293a9eff5313cfdae11520d5efc"),

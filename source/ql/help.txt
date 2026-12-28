@@ -15,6 +15,6 @@
 Print Screen (or F12) the menu, F7 and F8 what is in MDV1_ and MDV2_, Scroll Lock the debugger,
 Ctrl-F12 turbo, Ctrl-Escape restart.
 
-Its ROMs go in roms/ql on the storage : see documents/roms.md.
+Its ROMs go in roms/sinclair-ql on the storage : see documents/roms.md.
 
 Example : ql -load games/pengi.mdv
