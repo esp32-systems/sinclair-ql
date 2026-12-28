@@ -27,6 +27,15 @@
 #include "cpu_debugger.h"
 #endif
 
+//
+//      Where the usual directories and boot.mdv are : on the board, in the computer's own directory.
+//
+#ifdef RUNTIME
+#define HOME            ""
+#else
+#define HOME            "sinclair-ql/"
+#endif
+
 static ROMFILE romFiles[] = {                                                       // In /sinclair-ql/system
     { "minerva.rom",QL_ROM_SIZE,NULL },                                             // (As QL_ROM_MINERVA,
     { "js.rom",QL_ROM_SIZE,NULL },                                                  // QL_ROM_JS : one of them is enough.)
@@ -81,11 +90,11 @@ static void _Options(void) {
  *             With neither, MDV1_ is the directory "default", or "boot.mdv", if there is one, and WIN1_ the directory "win1".
  */
 static void _FillDrives(bool settings) {
-    if (!settings && mounts[0] == NULL && !QLMount(0,"default")) {
-        const int32_t h = STGIsAvailable() ? FSOpenMode("/boot.mdv",FSMODE_READ) : -1;
-        if (h >= 0) { FSClose(h);QLMount(0,"boot.mdv"); }
+    if (!settings && mounts[0] == NULL && !QLMount(0,HOME "default")) {
+        const int32_t h = STGIsAvailable() ? FSOpenMode("/" HOME "boot.mdv",FSMODE_READ) : -1;
+        if (h >= 0) { FSClose(h);QLMount(0,HOME "boot.mdv"); }
     }
-    if (!settings && mounts[QL_WIN1] == NULL) QLMount(QL_WIN1,"win1");
+    if (!settings && mounts[QL_WIN1] == NULL) QLMount(QL_WIN1,HOME "win1");
     for (int d = 0;d < QL_DRIVES;d++) {
         if (mounts[d] != NULL && !QLMount(d,mounts[d])) LOG("%s_ : %s isn't there",QLDriveName(d),mounts[d]);
         if (QLGetMount(d)[0] != '\0') LOG("%s_ : %s",QLDriveName(d),QLGetMount(d));

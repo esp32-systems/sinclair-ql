@@ -5,6 +5,7 @@ Newest first.
 ## 28th December 2026 : version 1.3
 
 - **On the SD card, everything is in `/sinclair-ql`** : the ROMs in `/sinclair-ql/system`, which were in `/roms`. It was `/ql` for the rest. Move yours, or it won't find them.
+- **The menu's lists start in `/sinclair-ql`**, if it is there and nothing has been chosen yet, and not at the top of the card. `default`, `boot.mdv` and `win1` are looked for there too.
 
 ## 28th December 2026 : version 1.2
 

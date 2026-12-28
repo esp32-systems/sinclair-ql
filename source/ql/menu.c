@@ -87,6 +87,14 @@ static char shown[ROWS][COLUMNS];                                               
 static bool shownLit[ROWS];                                                         // and the row that is chosen
 static bool drawBox = true;                                                         // None of it is
 
+/**
+ * @brief      A list that would start at the top of the storage starts in the computer's own directory, if there is one.
+ */
+static void _StartAtHome(void) {
+    FSOBJECTINFO info;
+    if (strcmp(directory,"/") == 0 && FSStatus("/sinclair-ql",&info) >= 0 && info.isDirectory) strcpy(directory,"/sinclair-ql");
+}
+
 // *******************************************************************************************
 //
 //                                      What it can do
@@ -251,6 +259,7 @@ static void _StartAt(void) {
     const int n = (slash == NULL) ? 0 : slash - name;
     strcpy(directory,"/");
     if (n > 0 && n < FS_MAXFILENAMESIZE) snprintf(directory,sizeof(directory),"/%.*s",n,name);
+    _StartAtHome();
     _ReadDirectory();
     if (slash != NULL) name = slash + 1;
     for (int i = SPECIALS;i < entryCount && name[0] != '\0';i++) if (strcasecmp(entries[i].name,name) == 0) entry = i;
