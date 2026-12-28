@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      The grid is drawn on the display's frame buffer (display_module.h), which both the
-//      board and the runtime have : twice size across and three times down (816 x 696), in the middle. What was
+//      board and the runtime have : twice size across and three times down (888 x 696), in the middle. What was
 //      there is kept when it is first shown, and put back when it goes, so the display is
 //      as the application left it. Only the cells that change are drawn.
 //
