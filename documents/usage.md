@@ -136,3 +136,7 @@ control.py put game.mdv games/         copy a microdrive to the SD card
 control.py disk mdv1 /games/game.mdv   and put it in MDV1_
 control.py shot                        save the display, as shot.png
 ```
+
+## The launcher
+
+On a board with the launcher, which keeps several systems in its flash, **Shift-Pause goes to the launcher's menu**. The machine is stopped at once, as when the board is reset. Without the launcher it does nothing.
