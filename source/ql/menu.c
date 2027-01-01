@@ -102,12 +102,19 @@ static void _StartAtHome(void) {
 //
 // *******************************************************************************************
 
-static void _Say(const char *format,...) {
-    va_list args;
-    va_start(args,format);
-    vsnprintf(message,sizeof(message),format,args);
-    va_end(args);
-}
+#define MEN_OWN_Last
+#define MEN_OWN_Volume
+#define MEN_OWN_ChangeVolume
+#define MEN_OWN_Print
+#define MEN_OWN_DrawCharacter
+#define MEN_OWN_BrowseKey
+#define MEN_OWN_MENUpdate
+#define MEN_OWN_MENKey
+#define MEN_NO_Last
+#define MEN_NO_Volume
+#define MEN_NO_ChangeVolume
+static int drive = 0;                                                               // The one being chosen for
+#include "menu_shared.h"
 
 static void _Reset(void) { MENClose();QLReset(); }
 
@@ -168,8 +175,6 @@ static void _ChangeSpeed(int direction) {
 #define NONE            "(none)"
 #define SPECIALS        (2)                                                         // Those : how many of the list aren't files
 
-static int drive = 0;                                                               // The one being chosen for
-
 static void _Drive(int d,char *buffer,int size) {
     const char *name = QLGetMount(d);
     snprintf(buffer,size,"%s",name[0] == '\0' ? "-" : name);
@@ -214,34 +219,9 @@ static const ITEM items[] = {
 //
 // *******************************************************************************************
 
-//
-//      It lists "(none)", the directory itself, the directories in it, then the images.
-//
-static int _Compare(const void *a,const void *b) {
-    const ENTRY *ea = a,*eb = b;
-    if (ea->isDirectory != eb->isDirectory) return ea->isDirectory ? -1 : 1;
-    if (ea->isOther != eb->isOther) return ea->isOther ? 1 : -1;
-    return strcasecmp(ea->name,eb->name);
-}
-
 static bool _IsImage(const char *name) {
     const int n = strlen(name);
     return n > 4 && strcasecmp(name + n - 4,".mdv") == 0;
-}
-
-static void _AddEntry(const char *name,bool isDirectory) {
-    strcpy(entries[entryCount].name,name);
-    entries[entryCount].isOther = false;entries[entryCount++].isDirectory = isDirectory;
-}
-
-/**
- * @brief      Add what is in the directory. All of it is shown, so that one with nothing for this in it doesn't look
- *             empty. What can't be used is grey, after the rest, and doesn't take the last quarter of the room.
- */
-static void _AddFound(const char *name,bool isDirectory,bool isWanted) {
-    if (!isDirectory && !isWanted && entryCount >= MAX_ENTRIES * 3 / 4) return;
-    _AddEntry(name,isDirectory);
-    entries[entryCount - 1].isOther = !isDirectory && !isWanted;
 }
 
 static void _ReadDirectory(void) {
@@ -332,14 +312,6 @@ static void _DrawCharacter(uint8_t *fb,int column,int row,uint8_t c,uint32_t ink
             *p++ = colour;*p++ = colour >> 8;*p++ = colour >> 16;
         }
     }
-}
-
-/**
- * @brief      Is a row of the list a file that can't be used ?
- */
-static bool _IsOther(int row) {
-    const int i = top + row - FIRST_ROW;
-    return browsing && row >= FIRST_ROW && row < FIRST_ROW + LIST_ROWS && i < entryCount && entries[i].isOther;
 }
 
 /**

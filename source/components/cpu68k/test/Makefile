@@ -36,7 +36,7 @@ RUNS = 50000
 SEED = 1
 
 CFLAGS = -O2 -Wall -Wno-unused-variable -Wno-unused-but-set-variable -DRUNTIME \
-         -I../include -I$(LIB)/common/include
+         -I../include -I$(LIB)/common/include $(patsubst %,-I%,$(wildcard ../../../shared/systems/*/include ../../../shared/parts/*/include))
 
 all: test
 
