@@ -25,6 +25,8 @@ The QL asks for a key : **F1** for a monitor (512 dots across, 4 colours) or **F
 
 | Option | Does |
 | --- | --- |
+| `<file>` | Start this file, from anywhere on the PC. It can be before or after the options |
+| `-start <file>` | Start one that is on the storage |
 | `-load <name>` | Put it in MDV1_, and start it (F1, if `-tv` isn't there) |
 | `-mdv1 <name>` to `-mdv4` | What is in each drive : a directory on the storage, or a microdrive image (`.mdv`) |
 | `-win1 <name>` | The directory that is WIN1_ |
