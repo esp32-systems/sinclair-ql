@@ -169,7 +169,7 @@ static bool _LoadROMs(void) {
     #ifdef RUNTIME
     if (romOption != NULL) _OtherROM(&romFiles[rom]);
     #endif
-    for (int i = 0;i <= TOOLKIT;i++) ROMLoadOptional("sinclair-ql",&romFiles[i]);
+    for (int i = 0;i <= TOOLKIT;i++) ROMTryAgain("sinclair-ql",&romFiles[i]);
     if (romFiles[rom].data == NULL && romFiles[1 - rom].data != NULL) {
         LOG("There is no %s : using %s",romFiles[rom].name,romFiles[1 - rom].name);
         rom = 1 - rom;
@@ -179,7 +179,7 @@ static bool _LoadROMs(void) {
     if (!ROMLoad("sinclair-ql",needed,CTLUpdate)) return false;
     CTLSetWaiting(false);
     romFiles[rom] = needed[0];
-    for (int i = 0;i <= TOOLKIT;i++) ROMLoadOptional("sinclair-ql",&romFiles[i]);            // (They may have come meanwhile.)
+    for (int i = 0;i <= TOOLKIT;i++) ROMTryAgain("sinclair-ql",&romFiles[i]);            // (They may have come meanwhile.)
     QLSetROMs(romFiles[QL_ROM_MINERVA].data,romFiles[QL_ROM_JS].data);
     QLSetRom(rom);
     if (romFiles[TOOLKIT].data != NULL) QLSetToolkit(romFiles[TOOLKIT].data,romFiles[TOOLKIT].size);
