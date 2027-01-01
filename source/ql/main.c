@@ -33,7 +33,7 @@
 #ifdef RUNTIME
 #define HOME            ""
 #else
-#define HOME            "sinclair-ql/"
+#define HOME            "software/sinclair-ql/"
 #endif
 
 static ROMFILE romFiles[] = {                                                       // In /systems/roms/sinclair-ql

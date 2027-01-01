@@ -85,7 +85,7 @@ Print Screen opens it over the display, and the QL stops until it is closed. Up 
 | Processor | 7.5MHz, which is the QL's, 10, 16 or 20MHz |
 | Speed | Normal, 2, 4 or 8 times, or Turbo |
 
-If the ROM or the memory was changed, the QL is reset when the menu closes. The settings, and what is in the drives, are kept in `ql.cfg` (on the SD card, in `/sinclair-ql`). Without that file, MDV1_ is the directory `default`, or `boot.mdv`, if there is one, and WIN1_ the directory `win1`. On the board those are in `/sinclair-ql`.
+If the ROM or the memory was changed, the QL is reset when the menu closes. The settings, and what is in the drives, are kept in `ql.cfg` (on the SD card, in `/software/sinclair-ql`). Without that file, MDV1_ is the directory `default`, or `boot.mdv`, if there is one, and WIN1_ the directory `win1`. On the board those are in `/software/sinclair-ql`.
 
 ## Drives
 

@@ -94,7 +94,7 @@ static bool drawBox = true;                                                     
  */
 static void _StartAtHome(void) {
     FSOBJECTINFO info;
-    if (strcmp(directory,"/") == 0 && FSStatus("/sinclair-ql",&info) >= 0 && info.isDirectory) strcpy(directory,"/sinclair-ql");
+    if (strcmp(directory,"/") == 0 && FSStatus("/software/sinclair-ql",&info) >= 0 && info.isDirectory) strcpy(directory,"/software/sinclair-ql");
 }
 
 // *******************************************************************************************
