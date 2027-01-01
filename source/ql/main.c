@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      Runs the QL in real time, a frame (a 50th of a second) at a time. Scroll Lock stops it, in the
-//      debugger (the runtime's -debug starts it stopped), and Print Screen opens the menu. In the runtime
+//      debugger (the runtime's -debug starts it stopped), and Ctrl-F11 opens the menu. In the runtime
 //      the options in help.txt can be given.
 //
 
@@ -211,7 +211,7 @@ int MAINPROGRAM(void) {
     DBGSetMachine(QLPeek,QLGetDebugInfo,QLReset);
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.
     #endif
-    LOG("Sinclair QL : Print Screen the menu, Scroll Lock the debugger");
+    LOG("Sinclair QL : Ctrl-F11 the menu, Scroll Lock the debugger");
     QLStartClock();
     while (COMAppRunning()) {
         CTLUpdate();                                                                // Commands from control.py

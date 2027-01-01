@@ -9,14 +9,14 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Print Screen opens it, over the QL's display, and the QL stops (and is
+//      Ctrl-F11 opens it, over the QL's display, and the QL stops (and is
 //      silent) while it is open.
 //
 //          Up, down                        Move
 //          Enter                           Do what is chosen, or change it
 //          Left, right                     Change it
 //          Delete                          Take out what is in a drive
-//          Print Screen, or Escape         Close it
+//          Ctrl-F11, or Escape         Close it
 //
 //      Another ROM, or size of memory, is used when it closes, with a reset.
 //
@@ -456,7 +456,7 @@ static void _BrowseKey(uint8_t code) {
  * @return     true if it was for the menu.
  */
 bool MENKey(uint8_t code) {
-    if (code == KEY_SYSRQ) {
+    if (code == KEY_MENU) {
         if (open) MENClose(); else MENOpen();
         return true;
     }

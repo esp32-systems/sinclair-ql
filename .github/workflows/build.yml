@@ -60,10 +60,12 @@ jobs:
         run: CMAKE_PREFIX_PATH="$HOME/sdl" make -C source/ql emulator
       - name: Put it together
         run: |
-          mkdir -p out && python3 source/demos/make.py && cp build/ql build/demos.mdv LICENSE NOTICE documents/{enhancements,install,limits,roms,todo,usage,validation}.md out/
+          mkdir -p out && python3 source/demos/make.py && cp build/ql build/demos.mdv LICENSE NOTICE documents/{control,enhancements,install,limits,roms,todo,usage,validation}.md out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
+          cp source/shared/scripts/control.py source/scripts/machine.py source/scripts/makemdv.py out/
           patchelf --set-rpath '$ORIGIN' out/ql
           out/ql --help
+          python3 -B out/control.py -h >/dev/null
           tar czf ql-linux.tar.gz --transform 's,^out,ql,' out
       - uses: actions/upload-artifact@v7
         with: { name: ql-linux, path: ql-linux.tar.gz, if-no-files-found: error }
@@ -79,7 +81,8 @@ jobs:
       - name: Build
         run: |
           make -C source/ql windows
-          python3 source/demos/make.py && cp build/demos.mdv LICENSE NOTICE documents/{enhancements,install,limits,roms,todo,usage,validation}.md build/windows/
+          python3 source/demos/make.py && cp build/demos.mdv LICENSE NOTICE documents/{control,enhancements,install,limits,roms,todo,usage,validation}.md build/windows/
+          cp source/shared/scripts/control.py source/scripts/machine.py source/scripts/makemdv.py build/windows/
       - uses: actions/upload-artifact@v7
         with: { name: ql-windows, path: build/windows, if-no-files-found: error }
 
@@ -93,7 +96,7 @@ jobs:
       - name: It runs, and asks for its ROMs
         shell: bash
         run: |
-          cd ql && ./ql.exe --help
+          cd ql && ./ql.exe --help && python -X utf8 -B control.py -h >/dev/null
           mkdir card && ./ql.exe -storage card -headless -frames 5 >log.txt 2>&1 && exit 1
           cat log.txt && grep "ROMs are needed" log.txt
 

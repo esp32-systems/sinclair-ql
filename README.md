@@ -9,7 +9,7 @@ This is an emulator for the Sinclair QL, of 1984, with a 68008, two microdrives 
 | **Drives** | Four, each a microdrive image, or a directory on the SD card. |
 | **ROMs** | Minerva or Sinclair's JS, with Toolkit II. |
 | **Memory** | 128K, or up to 896K. |
-| **The menu (Print Screen)** | The drives, the ROM, memory, processor and speed. |
+| **The menu (Ctrl-F11)** | The drives, the ROM, memory, processor and speed. |
 | **The debugger (Scroll Lock)** | The registers, code disassembled, and memory. Step, step over, run to a breakpoint, reset. |
 
 ```
