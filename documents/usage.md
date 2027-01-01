@@ -55,8 +55,7 @@ build/ql -headless -type 'PRINT 6*7\n' -speed 0 -frames 900 -screenshot out.ppm
 
 | Key | Does |
 | --- | --- |
-| Print Screen, or F12 | The menu |
-| F7, F8 | Choose what is in MDV1_, or MDV2_ |
+| Print Screen | The menu |
 | Scroll Lock | The debugger : stop, and run again |
 | Ctrl-F12 | Turbo : as fast as it will go, and back to normal |
 | Ctrl-Escape | Reset the QL, clearing the memory |

@@ -18,11 +18,10 @@
 //          Delete                          Take out what is in a drive
 //          Print Screen, or Escape         Close it
 //
-//      F7 and F8 open only the list for MDV1_ and MDV2_. Another ROM, or size of memory, is used when it closes,
-//      with a reset.
+//      Another ROM, or size of memory, is used when it closes, with a reset.
 //
 //      Keys come from the keyboard's handler, and the QL doesn't see one that closed it until it
-//      has gone up. F12 is the same as Print Screen. Its font is common's.
+//      has gone up. Its font is common's.
 //      The commit the emulator was built from (commit.cmake) is in the frame, bottom right.
 //
 
@@ -170,7 +169,6 @@ static void _ChangeSpeed(int direction) {
 #define SPECIALS        (2)                                                         // Those : how many of the list aren't files
 
 static int drive = 0;                                                               // The one being chosen for
-static bool popup = false;                                                          // From F7 or F8, without the menu
 
 static void _Drive(int d,char *buffer,int size) {
     const char *name = QLGetMount(d);
@@ -307,7 +305,6 @@ static void _ChooseEntry(void) {
     if (!QLMount(drive,(entry >= SPECIALS) ? name : (entry == 0) ? "" : directory)) { _Say("It can't be used");return; }
     settingsChanged = true;                                                         // (What is in the drives is one.)
     browsing = false;
-    if (popup) MENClose();
 }
 
 // *******************************************************************************************
@@ -378,7 +375,7 @@ static void _Draw(void) {
         }
     }
     _Print(ROWS - 2,(COLUMNS - (int)strlen(message)) / 2,message);
-    _Print(ROWS - 1,0,browsing ? popup ? "ENTER chooses, ESC closes" : "ENTER chooses, ESC goes back" : "ENTER or arrows change, ESC closes");
+    _Print(ROWS - 1,0,browsing ? "ENTER chooses, ESC goes back" : "ENTER or arrows change, ESC closes");
 
     uint8_t *fb = DSPGetFrameBuffer();
     if (fb == NULL) return;
@@ -417,18 +414,8 @@ void MENOpen(void) {
     if (DBGIsShowing()) return;
     #endif
     if (open) return;
-    open = changed = drawBox = true;browsing = popup = false;selected = 0;message[0] = '\0';
+    open = changed = drawBox = true;browsing = false;selected = 0;message[0] = '\0';
     SNDMute(true);
-}
-
-/**
- * @brief      Only the list for a drive, opened by F7 or F8.
- */
-void MENOpenDrive(int d) {
-    MENOpen();
-    if (!open) return;
-    _Browse(d);
-    popup = browsing;
 }
 
 void MENClose(void) {
@@ -478,7 +465,7 @@ static void _BrowseKey(uint8_t code) {
         case KEY_PAGEUP:    entry -= LIST_ROWS;break;
         case KEY_PAGEDOWN:  entry += LIST_ROWS;break;
         case KEY_ENTER: case KEY_KPENTER: _ChooseEntry();break;
-        case KEY_ESC:       browsing = false;if (popup) MENClose();return;
+        case KEY_ESC:       browsing = false;return;
         default:
             if (code >= KEY_A && code <= KEY_Z) for (int i = 1;i <= entryCount;i++) { // The first name with that letter, or the next
                 const int e = (entry + i) % entryCount;
@@ -497,7 +484,7 @@ static void _BrowseKey(uint8_t code) {
  * @return     true if it was for the menu.
  */
 bool MENKey(uint8_t code) {
-    if (code == KEY_SYSRQ || code == KEY_F12) {
+    if (code == KEY_SYSRQ) {
         if (open) MENClose(); else MENOpen();
         return true;
     }

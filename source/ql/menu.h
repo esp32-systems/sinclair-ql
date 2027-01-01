@@ -17,7 +17,6 @@
 #define MEN_ROWS        (20)
 
 void MENOpen(void);
-void MENOpenDrive(int drive);                                                       // The list for one drive alone
 void MENClose(void);
 bool MENIsOpen(void);                                                               // The QL is stopped.
 bool MENUpdate(void);                                                               // Call it all the time : true if it is open

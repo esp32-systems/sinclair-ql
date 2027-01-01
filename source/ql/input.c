@@ -9,10 +9,9 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Print Screen, F12       The menu
+//      Print Screen            The menu
 //      Ctrl-Escape             Reset
 //      Ctrl-F12                Turbo, on or off : as fast as it will go
-//      F7, F8                  Choose what is in MDV1_, or MDV2_
 //
 //      The keyboard gives each key here as it goes down. The QL's keys are read by the
 //      machine (ql_keyboard.c), and it only has F1 to F5. Scroll Lock is the debugger's.
@@ -30,7 +29,6 @@
 #define ANY_CTRL        (0x11)                                                      // Modifiers' bits
 
 static volatile bool resetWanted = false,turboWanted = false;
-static volatile int driveWanted = 0;                                                // 1 or 2
 
 /**
  * @brief      A key has gone down, or up. (This is in the keyboard's handler.)
@@ -47,13 +45,11 @@ static void _KeyHandler(uint8_t code,uint8_t modifiers,bool isDown) {
     DBGKeyPressed(code);
     #endif
     if (ctrl && code == KEY_ESC) resetWanted = true;
-    if (!ctrl && (code == KEY_F7 || code == KEY_F8)) driveWanted = code - KEY_F7 + 1;
 }
 
 void INPInitialise(void) { KBDSetKeyHandler(_KeyHandler); }
 
 void INPUpdate(void) {
     if (resetWanted) { resetWanted = false;QLKeyboardWait();QLReset(); }
-    if (driveWanted != 0) { const int drive = driveWanted - 1;driveWanted = 0;MENOpenDrive(drive); }
     if (turboWanted) { turboWanted = false;QLSetSpeed(QLGetSpeed() == 0 ? 1 : 0); }
 }
